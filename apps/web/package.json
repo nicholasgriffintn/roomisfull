@@ -80,7 +80,7 @@
 		"react-resizable-panels": "4.24.3",
 		"tailwind-merge": "3.7.1",
 		"tailwindcss-animate": "1.0.7",
-		"vite": "8.3.8",
+		"vite": "8.4.0",
 		"@roomisfull/conference": "workspace:*"
 	},
 	"devDependencies": {
