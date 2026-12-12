@@ -24,7 +24,7 @@
 		"wrangler": "4.170.0"
 	},
 	"dependencies": {
-		"@sentry/cloudflare": "11.20.0",
+		"@sentry/cloudflare": "11.23.0",
 		"xml-js": "1.6.11",
 		"@roomisfull/conference": "workspace:*"
 	}
