@@ -23,15 +23,14 @@ export function registerBackgroundSync() {
 	}
 
 	navigator.serviceWorker.ready
-		.then((registration) => {
+		.then(async (registration) => {
 			const registrationWithSync =
 				registration as ServiceWorkerRegistrationWithSync;
 
-			registrationWithSync.sync
-				.register("bookmark-sync")
-				.catch((error: Error) => {
-					console.error("Background sync registration failed:", error);
-				});
+			await Promise.allSettled([
+				registrationWithSync.sync.register("bookmark-sync"),
+				registrationWithSync.sync.register("note-sync"),
+			]);
 		})
 		.catch((error) => {
 			console.warn("Service worker not ready for background sync:", error);

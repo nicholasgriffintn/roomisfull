@@ -50,6 +50,7 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 	const urls = [
 		...new Set([
 			scheduleUrl,
+			"/",
 			"/offline",
 			...paths.sort().map((path) => `/${path}`),
 		]),

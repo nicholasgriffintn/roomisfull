@@ -160,7 +160,7 @@ function ProfilePage() {
 					</div>
 
 					<div className="w-full lg:flex-1 space-y-8">
-						{!resolvedUser.is_guest && <PushNotifications />}
+						<PushNotifications />
 						<div className="space-y-4">
 							<h2 className="text-2xl font-bold text-foreground">
 								Your Bookmarks

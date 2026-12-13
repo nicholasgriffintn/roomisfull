@@ -1,6 +1,6 @@
 import { brand, conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { PageHeader } from "~/components/shared/PageHeader";
 import { TypesList } from "~/components/Type/TypesList";
@@ -55,6 +55,18 @@ function OfflinePage() {
 
 	const currentPathname =
 		typeof window !== "undefined" ? window.location.pathname : "";
+
+	const returnAttempted = useRef(false);
+	useEffect(() => {
+		if (!isOnline || returnAttempted.current || typeof window === "undefined") {
+			return;
+		}
+		const from = new URLSearchParams(window.location.search).get("from");
+		if (from?.startsWith("/") && !from.startsWith("/offline")) {
+			returnAttempted.current = true;
+			window.location.replace(from);
+		}
+	}, [isOnline]);
 
 	const cachedData = useConferenceData({ year });
 

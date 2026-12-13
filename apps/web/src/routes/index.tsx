@@ -1,6 +1,7 @@
+import { NextUpCard } from "~/components/Bookmarks/NextUpCard";
 import { CalendarLinks } from "~/components/shared/CalendarLinks";
 import { conferenceConfig } from "@roomisfull/conference";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 
 import { TypesList } from "~/components/Type/TypesList";
 import { getAllData } from "~/server/functions/schedule";
@@ -62,6 +63,10 @@ export const Route = createFileRoute("/")({
 function Home() {
 	const { schedule } = Route.useLoaderData();
 	const { year } = Route.useSearch();
+	const rawTest = useRouterState({
+		select: (state) => state.location.search.test,
+	});
+	const test = rawTest === true;
 
 	if (!schedule) {
 		return (
@@ -97,6 +102,8 @@ function Home() {
 						conference={schedule.conference}
 						year={year}
 					/>
+
+					<NextUpCard year={year} test={test} />
 
 					<TypesList
 						types={schedule.types}

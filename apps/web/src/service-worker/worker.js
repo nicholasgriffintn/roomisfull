@@ -4,7 +4,8 @@
 	);
 	const { registerRoute, NavigationRoute, setDefaultHandler, setCatchHandler } =
 		workbox.routing;
-	const { StaleWhileRevalidate, CacheFirst, NetworkOnly } = workbox.strategies;
+	const { StaleWhileRevalidate, CacheFirst, NetworkOnly, NetworkFirst } =
+		workbox.strategies;
 	const { CacheableResponsePlugin } = workbox.cacheableResponse;
 	const { ExpirationPlugin } = workbox.expiration;
 	workbox.core.setCacheNameDetails({ prefix: config.cachePrefix });
@@ -16,6 +17,8 @@
 	});
 	self.addEventListener("install", () => self.skipWaiting());
 
+	const pagesCacheName = `${config.cachePrefix}-pages-${config.revision}`;
+
 	setCatchHandler(async ({ request }) => {
 		const url = new URL(request.url);
 		if (
@@ -23,11 +26,24 @@
 			url.origin === self.location.origin &&
 			!/^\/(?:api|_serverFn)(?:\/|$)/.test(url.pathname)
 		) {
+			if (url.pathname === "/offline") {
+				const offline = await workbox.precaching.matchPrecache("/offline");
+				if (offline) {
+					return offline;
+				}
+			}
+			const shell = await workbox.precaching.matchPrecache("/");
+			if (shell) {
+				return shell;
+			}
 			const offline = await workbox.precaching.matchPrecache("/offline");
 			if (offline) {
-				return url.pathname === "/offline"
-					? offline
-					: Response.redirect(new URL("/offline", self.location.origin).href);
+				const offlineUrl = new URL("/offline", self.location.origin);
+				offlineUrl.searchParams.set(
+					"from",
+					`${url.pathname}${url.search}`,
+				);
+				return Response.redirect(offlineUrl.href);
 			}
 		}
 		return Response.error();
@@ -60,10 +76,29 @@
 		}),
 	);
 	registerRoute(
+		({ url }) => url.hostname === "tile.openstreetmap.org",
+		new CacheFirst({
+			cacheName: `${config.cachePrefix}-map-tiles`,
+			plugins: [
+				new CacheableResponsePlugin({ statuses: [0, 200] }),
+				new ExpirationPlugin({
+					maxEntries: 64,
+					maxAgeSeconds: 30 * 24 * 60 * 60,
+				}),
+			],
+		}),
+	);
+	registerRoute(
 		new NavigationRoute(
-			new NetworkOnly({
+			new NetworkFirst({
+				cacheName: pagesCacheName,
 				networkTimeoutSeconds: 4,
 				plugins: [
+					new CacheableResponsePlugin({ statuses: [200] }),
+					new ExpirationPlugin({
+						maxEntries: 50,
+						maxAgeSeconds: 7 * 24 * 60 * 60,
+					}),
 					{
 						fetchDidSucceed: async ({ response }) => {
 							if (response.status >= 500) {
@@ -144,6 +179,8 @@
 									(name) =>
 										name.startsWith("fosdem-pwa-") ||
 										name.startsWith("workbox-") ||
+										(name.startsWith(`${config.cachePrefix}-pages-`) &&
+											name !== pagesCacheName) ||
 										legacyCaches.includes(name),
 								)
 								.map((name) => caches.delete(name)),
@@ -158,12 +195,22 @@
 			return;
 		}
 
-		const data = event.data.json();
+		let data;
+		try {
+			data = event.data.json();
+		} catch {
+			data = { title: config.cachePrefix, body: event.data.text() };
+		}
+		const tag =
+			data.tag ??
+			(data.url ? new URL(data.url, self.location.origin).pathname : data.title);
 		event.waitUntil(
 			self.registration.showNotification(data.title, {
 				body: data.body,
 				icon: "/icons/android-chrome-192x192.png",
 				badge: "/icons/android-chrome-72x72.png",
+				tag,
+				timestamp: Date.now(),
 				data: data.url,
 			}),
 		);
@@ -171,12 +218,69 @@
 	self.addEventListener("notificationclick", (event) => {
 		event.notification.close();
 
-		if (event.notification.data) {
-			event.waitUntil(self.clients.openWindow(event.notification.data));
+		const target = event.notification.data;
+		if (!target) {
+			return;
 		}
+		event.waitUntil(
+			(async () => {
+				const clients = await self.clients.matchAll({
+					type: "window",
+					includeUncontrolled: true,
+				});
+				let targetPath = target;
+				try {
+					targetPath = new URL(target, self.location.origin).pathname;
+				} catch {
+					targetPath = target;
+				}
+				const existing = clients.find((client) => {
+					try {
+						return new URL(client.url).pathname === targetPath;
+					} catch {
+						return false;
+					}
+				});
+				if (existing) {
+					await existing.focus();
+					if ("navigate" in existing) {
+						await existing.navigate(target).catch(() => undefined);
+					}
+					return;
+				}
+				await self.clients.openWindow(target);
+			})(),
+		);
+	});
+	self.addEventListener("pushsubscriptionchange", (event) => {
+		event.waitUntil(
+			(async () => {
+				const applicationServerKey =
+					event.oldSubscription?.options?.applicationServerKey;
+				if (!applicationServerKey) {
+					return;
+				}
+				const subscription = await self.registration.pushManager
+					.subscribe({ userVisibleOnly: true, applicationServerKey })
+					.catch(() => null);
+				if (!subscription) {
+					return;
+				}
+				const clients = await self.clients.matchAll({
+					type: "window",
+					includeUncontrolled: true,
+				});
+				for (const client of clients) {
+					client.postMessage({
+						type: "PUSH_SUBSCRIPTION_CHANGED",
+						subscription: subscription.toJSON(),
+					});
+				}
+			})(),
+		);
 	});
 	self.addEventListener("sync", (event) => {
-		if (event.tag !== "bookmark-sync") {
+		if (event.tag !== "bookmark-sync" && event.tag !== "note-sync") {
 			return;
 		}
 

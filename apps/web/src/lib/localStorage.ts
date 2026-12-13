@@ -2,6 +2,7 @@ import { conferenceConfig } from "@roomisfull/conference";
 const DB_NAME = conferenceConfig.storage.offlineDatabase;
 const DB_VERSION = 1;
 
+import { registerBackgroundSync } from "./backgroundSync/register";
 import { isValidNote } from "./type-guards";
 
 const STORE_NAMES = {
@@ -536,37 +537,9 @@ export async function removeLocalNote(
 	}
 }
 
-const SYNC_QUEUE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_RETRY_COUNT = 10;
-
 export async function getSyncQueue(): Promise<SyncQueueItem[]> {
 	try {
-		const items = await getAllFromStore<SyncQueueItem>(STORE_NAMES.SYNC_QUEUE);
-		const now = Date.now();
-		const validItems: SyncQueueItem[] = [];
-		const expiredIds: string[] = [];
-
-		for (const item of items) {
-			const itemAge = now - new Date(item.timestamp).getTime();
-			const exceedsRetries = (item.retryCount ?? 0) >= MAX_RETRY_COUNT;
-
-			if (
-				item.type !== "bookmark" &&
-				(itemAge > SYNC_QUEUE_TTL_MS || exceedsRetries)
-			) {
-				expiredIds.push(item.id);
-			} else {
-				validItems.push(item);
-			}
-		}
-
-		if (expiredIds.length > 0) {
-			await Promise.allSettled(
-				expiredIds.map((id) => deleteFromStore(STORE_NAMES.SYNC_QUEUE, id)),
-			);
-		}
-
-		return validItems;
+		return await getAllFromStore<SyncQueueItem>(STORE_NAMES.SYNC_QUEUE);
 	} catch (error) {
 		console.error("Error reading sync queue:", error);
 		return [];
@@ -586,6 +559,7 @@ export async function addToSyncQueue(item: SyncQueueItem): Promise<void> {
 			lastAttempt: new Date().toISOString(),
 		};
 		await putInStore(STORE_NAMES.SYNC_QUEUE, queueItem);
+		registerBackgroundSync();
 	} catch (error) {
 		console.error("Error adding to sync queue:", error);
 	}

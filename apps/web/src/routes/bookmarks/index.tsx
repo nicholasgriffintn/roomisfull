@@ -33,6 +33,8 @@ import type { Bookmark } from "~/server/db/schema";
 import type { LocalBookmark } from "~/lib/localStorage";
 import { pruneConferenceData } from "~/server/lib/schedule-prune";
 import { resolveTodayDayId } from "~/lib/dateTime";
+import { resolveBookmarkedEvents } from "~/lib/next-up";
+import { buildPersonalCalendar } from "~/lib/personal-calendar";
 
 export const Route = createFileRoute("/bookmarks/")({
 	component: BookmarksHome,
@@ -131,6 +133,26 @@ function BookmarksHome() {
 		} finally {
 			setCsvBusy(false);
 		}
+	};
+
+	const handleExportCalendar = () => {
+		if (!resolvedConferenceSchedule || !resolvedBookmarks) {
+			return;
+		}
+		const events = resolveBookmarkedEvents(
+			resolvedConferenceSchedule,
+			resolvedBookmarks,
+		);
+		if (events.length === 0) {
+			toast({ title: "No bookmarked events to export" });
+			return;
+		}
+		const calendar = buildPersonalCalendar(resolvedConferenceSchedule, events);
+		downloadFile(
+			calendar,
+			`my-${conferenceConfig.id ?? "roomisfull"}-${year}-schedule.ics`,
+			"text/calendar;charset=utf-8",
+		);
 	};
 
 	const handleImport = async (file: File) => {
@@ -253,8 +275,10 @@ function BookmarksHome() {
 					headerActions={
 						<BookmarkActions
 							onExport={handleExport}
+							onExportCalendar={handleExportCalendar}
 							onImport={() => setImportOpen(true)}
 							exportDisabled={!isClient || csvBusy}
+							calendarDisabled={!isClient || !resolvedConferenceSchedule}
 							importDisabled={!isClient || csvBusy || !resolvedUser?.id}
 							showImportTitle={!resolvedUser?.id}
 						/>
@@ -271,16 +295,20 @@ function BookmarksHome() {
 
 type BookmarkActionsProps = {
 	onExport: () => void;
+	onExportCalendar: () => void;
 	onImport: () => void;
 	exportDisabled?: boolean;
+	calendarDisabled?: boolean;
 	importDisabled?: boolean;
 	showImportTitle?: boolean;
 };
 
 function BookmarkActions({
 	onExport,
+	onExportCalendar,
 	onImport,
 	exportDisabled,
+	calendarDisabled,
 	importDisabled,
 	showImportTitle,
 }: BookmarkActionsProps) {
@@ -300,6 +328,15 @@ function BookmarkActions({
 				onClick={onImport}
 				showTitle={showImportTitle}
 			/>
+			<Button
+				variant="outline"
+				disabled={calendarDisabled}
+				onClick={onExportCalendar}
+				className="col-span-2 border-purple-600/30 text-purple-700 hover:bg-purple-100 hover:text-purple-800 dark:text-purple-300 dark:hover:bg-purple-900/50 dark:hover:text-purple-200 md:col-span-1"
+			>
+				<Icons.calendar className="h-4 w-4" />
+				Calendar (.ics)
+			</Button>
 		</div>
 	);
 }

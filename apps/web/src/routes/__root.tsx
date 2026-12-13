@@ -15,6 +15,7 @@ import { Footer } from "~/components/Footer";
 import { Toaster } from "~/components/ui/toaster";
 import { OfflineIndicator } from "~/components/shared/OfflineIndicator";
 import { ServiceWorkerUpdater } from "~/components/shared/ServiceWorkerUpdater";
+import { InstallPrompt } from "~/components/shared/InstallPrompt";
 import { AuthSnapshotProvider } from "~/contexts/AuthSnapshotContext";
 // import { AppNotice } from "~/components/AppNotice";
 import { siteMeta } from "~/constants/site";
@@ -31,7 +32,7 @@ import { BookmarkConflictNotice } from "~/components/shared/BookmarkConflictNoti
 import { CanonicalMetadata } from "~/components/shared/CanonicalMetadata";
 import { DevelopmentTools } from "~/components/shared/DevelopmentTools";
 import { ThemeScript } from "~/components/shared/ThemeScript";
-import { conferenceConfig } from "@roomisfull/conference";
+import { brand, conferenceConfig } from "@roomisfull/conference";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
@@ -50,7 +51,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				}),
 				{
 					name: "theme-color",
+					media: "(prefers-color-scheme: light)",
+					content: "#f6faf8",
+				},
+				{
+					name: "theme-color",
+					media: "(prefers-color-scheme: dark)",
 					content: siteMeta.themeColor,
+				},
+				{ name: "mobile-web-app-capable", content: "yes" },
+				{ name: "apple-mobile-web-app-capable", content: "yes" },
+				{
+					name: "apple-mobile-web-app-title",
+					content: brand.name,
+				},
+				{
+					name: "apple-mobile-web-app-status-bar-style",
+					content: "black-translucent",
 				},
 				{
 					property: "og:locale",
@@ -148,6 +165,7 @@ function RootDocument({ children }: { readonly children: React.ReactNode }) {
 					<DevelopmentTools />
 					<OfflineIndicator />
 					<ServiceWorkerUpdater />
+					<InstallPrompt />
 					<FloatingPlayer />
 					<VideoPortal />
 					<VideoProgressTracker />
@@ -166,6 +184,9 @@ function RootDocument({ children }: { readonly children: React.ReactNode }) {
                     }
                   });
                 });
+                const checkForUpdate = () => { registration.update().catch(() => {}); };
+                window.addEventListener('focus', checkForUpdate);
+                setInterval(checkForUpdate, 60 * 60 * 1000);
               }
             })();`}
 				</ScriptOnce>

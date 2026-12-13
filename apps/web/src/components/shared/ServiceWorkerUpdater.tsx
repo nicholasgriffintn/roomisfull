@@ -9,14 +9,6 @@ import { Button } from "~/components/ui/button";
 
 export function ServiceWorkerUpdater() {
 	useEffect(() => {
-		const handleBeforeInstallPrompt = (e: any) => {
-			e.preventDefault();
-
-			if (window.matchMedia("(display-mode: standalone)").matches) {
-				return;
-			}
-		};
-
 		const handleAppInstalled = () => {
 			toast({
 				title: "Successfully Installed",
@@ -25,8 +17,6 @@ export function ServiceWorkerUpdater() {
 			});
 			localStorage.removeItem("installPromptDismissed");
 		};
-
-		window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
 		window.addEventListener("appinstalled", handleAppInstalled);
 
@@ -72,10 +62,6 @@ export function ServiceWorkerUpdater() {
 
 		return () => {
 			window.removeEventListener("swUpdated", handleSwUpdate);
-			window.removeEventListener(
-				"beforeinstallprompt",
-				handleBeforeInstallPrompt,
-			);
 			window.removeEventListener("appinstalled", handleAppInstalled);
 			dataChannel?.close();
 		};

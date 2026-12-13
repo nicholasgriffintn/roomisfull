@@ -10,8 +10,8 @@ import { cn } from "~/lib/utils";
 export function OfflineIndicator() {
 	const isClient = useIsClient();
 	const isOnline = useOnlineStatus();
-	const syncStatus = useOfflineSync();
-	const isVisible = !isOnline || syncStatus !== "idle";
+	const { status: syncStatus, pendingCount } = useOfflineSync();
+	const isVisible = !isOnline || syncStatus !== "idle" || pendingCount > 0;
 
 	const getSyncIcon = () => {
 		switch (syncStatus) {
@@ -27,6 +27,9 @@ export function OfflineIndicator() {
 	};
 
 	const getSyncText = () => {
+		if (!isOnline && pendingCount > 0) {
+			return `${pendingCount} change${pendingCount === 1 ? "" : "s"} waiting to sync`;
+		}
 		switch (syncStatus) {
 			case "syncing":
 				return "Syncing...";
@@ -63,12 +66,12 @@ export function OfflineIndicator() {
 				</span>
 			</div>
 
-			{isOnline && syncStatus !== "idle" && (
+			{(isOnline && syncStatus !== "idle") || pendingCount > 0 ? (
 				<div className="flex items-center gap-1">
 					{getSyncIcon()}
 					<span className="text-xs text-muted-foreground">{getSyncText()}</span>
 				</div>
-			)}
+			) : null}
 		</div>
 	);
 }

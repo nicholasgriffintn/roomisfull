@@ -196,7 +196,8 @@ export function PushNotifications() {
 			<h2 className="text-2xl font-bold text-foreground">Push Notifications</h2>
 			{!pushSupported && (
 				<p className="text-sm text-muted-foreground">
-					This browser does not support push notifications. Try using a
+					This browser does not support push notifications. On iPhone or iPad,
+					install the app to your home screen first (iOS 16.4+), or try a
 					Chromium-based browser on desktop or Android.
 				</p>
 			)}

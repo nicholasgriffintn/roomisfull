@@ -42,6 +42,7 @@ describe("service worker generation", () => {
 		const source = await readFile(join(outputDir, "client/sw.js"), "utf8");
 		const { config, matchers, events, showNotification } = loadWorker(source);
 		expect(config?.cachePrefix).toBe("roomisfull-fosdem");
+		expect(config?.urls).toContain("/");
 		expect(config?.urls).toContain("/offline");
 		expect(config?.urls).toContain("/assets/app.js");
 		expect(config?.urls).not.toContain("/assets/app.js.map");
@@ -98,7 +99,10 @@ describe("service worker generation", () => {
 		});
 		expect(showNotification).toHaveBeenCalledWith(
 			"Talk starts soon",
-			expect.objectContaining({ data: "https://fosdempwa.com/event/talk" }),
+			expect.objectContaining({
+				data: "https://fosdempwa.com/event/talk",
+				tag: "/event/talk",
+			}),
 		);
 		expect(waitUntil).toHaveBeenCalledWith(
 			showNotification.mock.results[0].value,
@@ -128,10 +132,23 @@ describe("service worker generation", () => {
 			}),
 		).rejects.toThrow();
 		const handleFailure = setCatchHandler.mock.calls[0][0];
+		const shell = new Response("shell");
+		matchPrecache.mockImplementation(async (url: string) =>
+			url === "/" ? shell : undefined,
+		);
+		const servedShell = await handleFailure({
+			request: { destination: "document", url: origin + "/bookmarks" },
+		});
+		expect(servedShell).toBe(shell);
+		matchPrecache.mockImplementation(async (url: string) =>
+			url === "/offline" ? new Response("offline") : undefined,
+		);
 		const offline = await handleFailure({
 			request: { destination: "document", url: origin + "/bookmarks" },
 		});
-		expect(offline.headers.get("location")).toBe(origin + "/offline");
+		expect(offline.headers.get("location")).toBe(
+			origin + "/offline?from=%2Fbookmarks",
+		);
 		const auth = await handleFailure({
 			request: { destination: "document", url: origin + "/api/auth" },
 		});
@@ -249,6 +266,7 @@ function loadWorker(source: string) {
 				StaleWhileRevalidate: schedule,
 				CacheFirst: WorkboxStrategy,
 				NetworkOnly: WorkboxStrategy,
+				NetworkFirst: WorkboxStrategy,
 			},
 			cacheableResponse: { CacheableResponsePlugin: WorkboxStrategy },
 			expiration: { ExpirationPlugin: WorkboxStrategy },

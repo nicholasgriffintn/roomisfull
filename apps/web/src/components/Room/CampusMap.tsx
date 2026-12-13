@@ -112,12 +112,19 @@ export function CampusMap({
 				</div>
 			</div>
 			{tileFailed && conferenceConfig.map && (
-				<a
-					href={getResizedImageSrc(conferenceConfig.map.image, 1200, 800)}
-					className="absolute right-2 top-2 rounded bg-background p-2 text-sm"
-				>
-					Open static map
-				</a>
+				<>
+					<img
+						src={conferenceConfig.map.image}
+						alt={conferenceConfig.map.description}
+						className="absolute inset-0 h-full w-full object-cover"
+					/>
+					<a
+						href={getResizedImageSrc(conferenceConfig.map.image, 1200, 800)}
+						className="absolute right-2 top-2 rounded bg-background p-2 text-sm"
+					>
+						Open static map
+					</a>
+				</>
 			)}
 			<div className="absolute z-20 left-2 top-2 flex flex-col gap-1">
 				<Button

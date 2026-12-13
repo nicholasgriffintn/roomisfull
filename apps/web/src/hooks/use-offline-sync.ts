@@ -15,6 +15,7 @@ export function useOfflineSync() {
 	const [status, setStatus] = useState<
 		"idle" | "syncing" | "success" | "error"
 	>("idle");
+	const [pendingCount, setPendingCount] = useState(0);
 	const userId = user?.id;
 	useEffect(() => {
 		if (!userId || !online || isError || isFetching) {
@@ -22,6 +23,7 @@ export function useOfflineSync() {
 			return;
 		}
 		enableSync();
+		navigator.storage?.persist?.().catch(() => undefined);
 		let disposed = false;
 		let running = false;
 		let requested = false;
@@ -39,6 +41,7 @@ export function useOfflineSync() {
 			window.clearTimeout(timer);
 			try {
 				const queued = await getSyncQueue();
+				setPendingCount(queued.length);
 				if (disposed) {
 					return;
 				}
@@ -57,6 +60,7 @@ export function useOfflineSync() {
 					return;
 				}
 				const remaining = await getSyncQueue();
+				setPendingCount(remaining.length);
 				if (disposed) {
 					return;
 				}
@@ -85,6 +89,19 @@ export function useOfflineSync() {
 			if (event.data?.type === "TRIGGER_BACKGROUND_SYNC") {
 				void sync();
 			}
+			if (event.data?.type === "PUSH_SUBSCRIPTION_CHANGED") {
+				const subscription = event.data.subscription;
+				const endpoint = subscription?.endpoint;
+				const auth = subscription?.keys?.auth;
+				const p256dh = subscription?.keys?.p256dh;
+				if (endpoint && auth && p256dh) {
+					void import("~/server/functions/subscriptions")
+						.then(({ createSubscription }) =>
+							createSubscription({ data: { endpoint, auth, p256dh } }),
+						)
+						.catch(() => undefined);
+				}
+			}
 		}
 		function onChange() {
 			registerBackgroundSync();
@@ -93,6 +110,11 @@ export function useOfflineSync() {
 		window.addEventListener("bookmark-change", onChange);
 		window.addEventListener("focus", sync);
 		navigator.serviceWorker?.addEventListener("message", onMessage);
+		void getSyncQueue().then((queued) => {
+			if (!disposed) {
+				setPendingCount(queued.length);
+			}
+		});
 		void sync();
 		return () => {
 			disposed = true;
@@ -102,5 +124,5 @@ export function useOfflineSync() {
 			navigator.serviceWorker?.removeEventListener("message", onMessage);
 		};
 	}, [client, userId, online, isError, isFetching]);
-	return status;
+	return { status, pendingCount };
 }

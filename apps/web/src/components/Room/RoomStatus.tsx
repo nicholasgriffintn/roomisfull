@@ -21,10 +21,14 @@ export function RoomStatus({
 	className,
 	children,
 }: RoomStatusProps) {
-	const { data: status, isLoading } = useRoomStatus(roomId);
+	const { data: status, isLoading, lastKnown } = useRoomStatus(roomId);
 	const isClient = useIsClient();
 	const showSpinner = isClient && isLoading;
-	const state = status?.state ?? "unknown";
+	const hasFreshStatus = Boolean(status && status.state !== "unknown");
+	const state = hasFreshStatus
+		? (status?.state ?? "unknown")
+		: (lastKnown?.state ?? status?.state ?? "unknown");
+	const usingLastKnown = !hasFreshStatus && Boolean(lastKnown);
 
 	const statusClassName = clsx(
 		"inline-flex items-center px-3 py-1 text-sm rounded-full",
@@ -36,8 +40,7 @@ export function RoomStatus({
 		className,
 	);
 
-	const isHallwayTrack =
-		status?.state === "full" || status?.state === "unknown";
+	const isHallwayTrack = hasFreshStatus && status?.state === "full";
 
 	return (
 		<div>
@@ -57,6 +60,16 @@ export function RoomStatus({
 				</div>
 				<RoomStatusTrend roomId={roomId} />
 			</div>
+			{usingLastKnown && lastKnown && (
+				<p className="mt-1 text-xs text-muted-foreground">
+					Last known status from{" "}
+					{new Date(lastKnown.checkedAt).toLocaleTimeString([], {
+						hour: "2-digit",
+						minute: "2-digit",
+					})}{" "}
+					— live status unavailable right now.
+				</p>
+			)}
 			{!isRunning ? (
 				<p className="text-sm text-muted-foreground mt-2">
 					This room is not running right now. Please check back later.
