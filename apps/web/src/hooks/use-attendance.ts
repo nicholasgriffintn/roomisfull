@@ -7,68 +7,99 @@ import {
 	markEventAttended,
 	unmarkEventAttended,
 } from "~/server/functions/user-stats";
+import { useAuth } from "~/hooks/use-auth";
+import {
+	enableSync,
+	findLocalBookmark,
+	updateLocalBookmark,
+} from "~/lib/localStorage";
 import { bookmarkQueryKeys, sessionQueryKeys } from "~/lib/query-keys";
 
 export function useAttendance({ year }: { year: number }) {
 	const queryClient = useQueryClient();
+	const { user } = useAuth();
 	const markAttendedFn = useServerFn(markEventAttended);
 	const unmarkAttendedFn = useServerFn(unmarkEventAttended);
 
+	const invalidateAttendanceQueries = async () => {
+		await queryClient.invalidateQueries({
+			predicate: (query) =>
+				Array.isArray(query.queryKey) &&
+				query.queryKey[0] === "bookmarks" &&
+				query.queryKey[1] === year,
+		});
+		await queryClient.invalidateQueries({
+			queryKey: bookmarkQueryKeys.local(year),
+		});
+		await queryClient.invalidateQueries({
+			queryKey: sessionQueryKeys.userStats,
+			exact: false,
+		});
+		window.dispatchEvent(new Event("bookmark-change"));
+	};
+
 	const markAttendedMutation = useMutation({
-		mutationFn: ({
+		mutationFn: async ({
 			bookmarkId,
 			inPerson,
 		}: {
 			bookmarkId: string;
 			inPerson?: boolean;
-		}) => markAttendedFn({ data: { bookmarkId, inPerson } }),
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
+		}) => {
+			const localBookmark = await findLocalBookmark(year, bookmarkId);
+
+			if (localBookmark) {
+				if (user?.id) {
+					enableSync();
+				}
+				const saved = await updateLocalBookmark(localBookmark.id, {
+					attended: true,
+					attended_at: new Date().toISOString(),
+					attended_in_person: inPerson ?? false,
+				});
+				if (!saved) {
+					throw new Error("Bookmark unavailable on this device");
+				}
+				return true;
+			}
+
+			const result = await markAttendedFn({
+				data: { bookmarkId, inPerson },
 			});
-			queryClient.invalidateQueries({
-				queryKey: bookmarkQueryKeys.local(year),
-			});
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({
-				queryKey: sessionQueryKeys.userStats,
-				exact: false,
-			});
+			if (result && !result.success) {
+				throw new Error(result.error);
+			}
+			return result?.data ?? null;
 		},
+		onSuccess: invalidateAttendanceQueries,
 	});
 
 	const unmarkAttendedMutation = useMutation({
-		mutationFn: (bookmarkId: string) =>
-			unmarkAttendedFn({ data: { bookmarkId } }),
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({
-				queryKey: bookmarkQueryKeys.local(year),
-			});
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({
-				queryKey: sessionQueryKeys.userStats,
-				exact: false,
-			});
+		mutationFn: async (bookmarkId: string) => {
+			const localBookmark = await findLocalBookmark(year, bookmarkId);
+
+			if (localBookmark) {
+				if (user?.id) {
+					enableSync();
+				}
+				const saved = await updateLocalBookmark(localBookmark.id, {
+					attended: false,
+					attended_at: null,
+					attended_in_person: false,
+				});
+				if (!saved) {
+					throw new Error("Bookmark unavailable on this device");
+				}
+				return true;
+			}
+
+			const result = await unmarkAttendedFn({ data: { bookmarkId } });
+			if (result && !result.success) {
+				throw new Error(result.error);
+			}
+			return result?.data ?? null;
 		},
+		onSuccess: invalidateAttendanceQueries,
 	});
 
 	return {

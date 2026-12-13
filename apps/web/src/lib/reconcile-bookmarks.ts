@@ -6,6 +6,38 @@ import {
 	removeLocalBookmark,
 } from "~/lib/localStorage";
 
+const SERVER_BOOKMARK_FIELDS = [
+	"watch_later",
+	"watch_status",
+	"watch_progress_seconds",
+	"playback_speed",
+	"last_watched_at",
+	"attended",
+	"attended_at",
+	"attended_in_person",
+	"priority",
+	"last_notification_sent_at",
+] as const;
+
+type ServerBookmarkField = (typeof SERVER_BOOKMARK_FIELDS)[number];
+
+export function getServerBookmarkFields(
+	serverBookmark: Bookmark,
+): Pick<Bookmark, ServerBookmarkField> {
+	return {
+		watch_later: serverBookmark.watch_later ?? null,
+		watch_status: serverBookmark.watch_status ?? null,
+		watch_progress_seconds: serverBookmark.watch_progress_seconds ?? null,
+		playback_speed: serverBookmark.playback_speed ?? null,
+		last_watched_at: serverBookmark.last_watched_at ?? null,
+		attended: serverBookmark.attended ?? null,
+		attended_at: serverBookmark.attended_at ?? null,
+		attended_in_person: serverBookmark.attended_in_person ?? null,
+		priority: serverBookmark.priority ?? null,
+		last_notification_sent_at: serverBookmark.last_notification_sent_at ?? null,
+	};
+}
+
 export async function reconcileBookmarks(
 	local: LocalBookmark[],
 	server: Bookmark[],
@@ -18,13 +50,13 @@ export async function reconcileBookmarks(
 	const changes: Promise<unknown>[] = [];
 	for (const item of server) {
 		const existing = localBySlug.get(item.slug);
+		const serverFields = getServerBookmarkFields(item);
 		const fields = {
 			user_id: userId,
 			serverId: item.id,
 			type: item.type,
 			status: item.status,
-			watch_later: item.watch_later ?? null,
-			priority: item.priority ?? null,
+			...serverFields,
 		};
 		if (!existing) {
 			changes.push(
@@ -37,8 +69,9 @@ export async function reconcileBookmarks(
 			existing.serverId !== item.id ||
 			existing.status !== item.status ||
 			existing.type !== item.type ||
-			existing.watch_later !== fields.watch_later ||
-			existing.priority !== fields.priority
+			SERVER_BOOKMARK_FIELDS.some(
+				(field) => existing[field] !== serverFields[field],
+			)
 		) {
 			changes.push(updateLocalBookmark(existing.id, fields, true));
 		}

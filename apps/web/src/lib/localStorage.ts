@@ -234,6 +234,13 @@ export interface LocalBookmark {
 	type: string;
 	status: string;
 	watch_later?: boolean | null;
+	watch_status?: string | null;
+	watch_progress_seconds?: number | null;
+	playback_speed?: string | null;
+	last_watched_at?: string | null;
+	attended?: boolean | null;
+	attended_at?: string | null;
+	attended_in_person?: boolean | null;
 	created_at: string;
 	updated_at?: string | null;
 	user_id?: number | null;
@@ -276,6 +283,17 @@ export async function getLocalBookmarks(
 		console.error("Error reading local bookmarks:", error);
 		return [];
 	}
+}
+
+export async function findLocalBookmark(
+	year: number,
+	bookmarkId: string,
+): Promise<LocalBookmark | undefined> {
+	const bookmarks = await getLocalBookmarks(year);
+	return bookmarks.find(
+		(bookmark) =>
+			bookmark.id === bookmarkId || bookmark.serverId === bookmarkId,
+	);
 }
 
 async function changeBookmark(

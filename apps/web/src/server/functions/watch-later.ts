@@ -53,6 +53,10 @@ export const toggleWatchLater = createServerFn({
 		}
 
 		try {
+			const bookmark = await findBookmarkById(ctx.data.bookmarkId, user.id);
+			if (!bookmark) {
+				return err("Bookmark not found", 404);
+			}
 			const newValue = await toggleWatchLaterRepo(ctx.data.bookmarkId, user.id);
 			return ok(newValue);
 		} catch (error) {
@@ -178,7 +182,10 @@ export const toggleWatchLaterFromForm = createServerFn({
 		return new Response(null, {
 			status: 303,
 			headers: {
-				Location: returnTo?.startsWith("/") ? returnTo : "/",
+				Location:
+					returnTo?.startsWith("/") && !returnTo.startsWith("//")
+						? returnTo
+						: "/",
 			},
 		});
 	});

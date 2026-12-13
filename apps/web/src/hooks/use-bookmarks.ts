@@ -7,7 +7,10 @@ import { useEffect, useMemo } from "react";
 import { getBookmarks } from "~/server/functions/bookmarks";
 import { usePendingBookmarks } from "~/hooks/use-pending-bookmarks";
 import { useAuth } from "~/hooks/use-auth";
-import { reconcileBookmarks } from "~/lib/reconcile-bookmarks";
+import {
+	getServerBookmarkFields,
+	reconcileBookmarks,
+} from "~/lib/reconcile-bookmarks";
 import { getLocalBookmarks, type LocalBookmark } from "~/lib/localStorage";
 import type { Bookmark } from "~/server/db/schema";
 import { bookmarkQueryKeys } from "~/lib/query-keys";
@@ -113,11 +116,29 @@ export function useBookmarks({
 		const serverMap = new Map(serverBookmarks.map((b) => [b.slug, b]));
 		const localMap = new Map(localBookmarks.map((b) => [b.slug, b]));
 
-		const merged = localBookmarks.map((local) => ({
-			...local,
-			serverId: serverMap.get(local.slug)?.id ?? local.serverId,
-			existsOnServer: serverMap.has(local.slug),
-		}));
+		const merged = localBookmarks.map((local) => {
+			const serverBookmark = serverMap.get(local.slug);
+
+			// Server bookmarks are filtered to exclude pending local changes, so
+			// server fields (watch later, attended, progress) win here. Local
+			// values only survive while a sync for this bookmark is pending.
+			if (!serverBookmark) {
+				return {
+					...local,
+					serverId: local.serverId,
+					existsOnServer: false,
+				};
+			}
+
+			return {
+				...local,
+				...getServerBookmarkFields(serverBookmark),
+				type: serverBookmark.type,
+				status: serverBookmark.status,
+				serverId: serverBookmark.id,
+				existsOnServer: true,
+			};
+		});
 
 		for (const serverBookmark of serverBookmarks) {
 			if (!localMap.has(serverBookmark.slug)) {
