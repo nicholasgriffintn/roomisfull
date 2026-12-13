@@ -1,5 +1,5 @@
 import { brand } from "@roomisfull/conference";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { PageHeader } from "~/components/shared/PageHeader";
 import { EventList } from "~/components/Event/EventList";
@@ -9,17 +9,28 @@ import { constants } from "~/constants";
 import { isEventLive, isEventUpcoming } from "~/lib/dateTime";
 import { sortEvents, sortUpcomingEvents } from "~/lib/sorting";
 import { useAuth } from "~/hooks/use-auth";
+import { useBookmarks } from "~/hooks/use-bookmarks";
 import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
 import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
 import { SectionStack } from "~/components/shared/SectionStack";
+import { cn } from "~/lib/utils";
 
 export const Route = createFileRoute("/live/")({
 	component: LivePage,
-	validateSearch: ({ test, year }: { test: boolean; year: string }) => ({
+	validateSearch: ({
+		test,
+		year,
+		bookmarkedOnly,
+	}: {
+		test: boolean;
+		year: string;
+		bookmarkedOnly?: boolean | string;
+	}) => ({
 		test: test === true,
+		bookmarkedOnly: bookmarkedOnly === true || bookmarkedOnly === "true",
 		year:
 			(constants.AVAILABLE_YEARS.includes(Number(year)) && Number(year)) ||
 			constants.DEFAULT_YEAR,
@@ -68,12 +79,32 @@ export const Route = createFileRoute("/live/")({
 function LivePage() {
 	const { liveEvents, upcomingEvents, year, serverBookmarks } =
 		Route.useLoaderData();
+	const { bookmarkedOnly } = Route.useSearch();
 
 	const { user } = useAuth();
+	const { bookmarks, loading: bookmarksLoading } = useBookmarks({
+		year,
+		initialServerBookmarks: serverBookmarks,
+	});
 	const { create: createBookmark } = useMutateBookmark({ year });
 	const onCreateBookmark = async (bookmark: any) => {
 		await createBookmark(bookmark);
 	};
+
+	const bookmarkedSlugs = new Set(
+		bookmarks
+			.filter((bookmark) => bookmark.status === "favourited")
+			.map((bookmark) => bookmark.slug),
+	);
+	const isBookmarksFilterReady = !bookmarkedOnly || !bookmarksLoading;
+	const visibleLiveEvents =
+		bookmarkedOnly && isBookmarksFilterReady
+			? liveEvents.filter((event) => bookmarkedSlugs.has(event.id))
+			: liveEvents;
+	const visibleUpcomingEvents =
+		bookmarkedOnly && isBookmarksFilterReady
+			? upcomingEvents.filter((event) => bookmarkedSlugs.has(event.id))
+			: upcomingEvents;
 
 	return (
 		<PageShell>
@@ -82,31 +113,75 @@ function LivePage() {
 				text="All events that are currently live or starting soon"
 				year={year}
 			/>
+			<div className="mb-6 inline-flex items-center gap-1 rounded-xl border border-white/20 bg-background/95 p-1 shadow-lg shadow-black/5 dark:border-white/10 dark:shadow-black/20">
+				<Link
+					to="."
+					resetScroll={false}
+					search={(prev) => ({ ...prev, bookmarkedOnly: false })}
+					className={cn(
+						"inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-all no-underline",
+						!bookmarkedOnly
+							? "bg-secondary text-foreground shadow-lg shadow-black/5 dark:shadow-black/20 border border-white/20 dark:border-white/10"
+							: "text-muted-foreground hover:text-foreground hover:bg-white/50 dark:hover:bg-white/5",
+					)}
+				>
+					All Events
+				</Link>
+				<Link
+					to="."
+					resetScroll={false}
+					search={(prev) => ({ ...prev, bookmarkedOnly: true })}
+					className={cn(
+						"inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-all no-underline",
+						bookmarkedOnly
+							? "bg-secondary text-foreground shadow-lg shadow-black/5 dark:shadow-black/20 border border-white/20 dark:border-white/10"
+							: "text-muted-foreground hover:text-foreground hover:bg-white/50 dark:hover:bg-white/5",
+					)}
+				>
+					My Bookmarks
+				</Link>
+			</div>
 			<SectionStack>
 				<section>
 					<EventList
-						events={liveEvents}
+						events={visibleLiveEvents}
 						year={year}
 						defaultViewMode="calendar"
 						title="Live Now"
 						user={user}
 						onCreateBookmark={onCreateBookmark}
-						emptyStateTitle="No live events found"
-						emptyStateMessage="Come back later to see live events"
+						emptyStateTitle={
+							bookmarkedOnly
+								? "No bookmarked live events"
+								: "No live events found"
+						}
+						emptyStateMessage={
+							bookmarkedOnly
+								? "None of your bookmarks are live right now"
+								: "Come back later to see live events"
+						}
 						serverBookmarks={serverBookmarks}
 					/>
 				</section>
 
 				<section>
 					<EventList
-						events={upcomingEvents}
+						events={visibleUpcomingEvents}
 						year={year}
 						defaultViewMode="calendar"
 						title="Starting Soon"
 						user={user}
 						onCreateBookmark={onCreateBookmark}
-						emptyStateTitle="No upcoming events found"
-						emptyStateMessage="Come back later to see upcoming events"
+						emptyStateTitle={
+							bookmarkedOnly
+								? "No bookmarked upcoming events"
+								: "No upcoming events found"
+						}
+						emptyStateMessage={
+							bookmarkedOnly
+								? "None of your bookmarks are starting soon"
+								: "Come back later to see upcoming events"
+						}
 						serverBookmarks={serverBookmarks}
 					/>
 				</section>
