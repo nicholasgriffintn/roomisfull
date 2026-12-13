@@ -59,7 +59,9 @@ const fetchFromSource = async (year: number): Promise<Conference> => {
 };
 
 const revalidateInBackground = (year: number) => {
-	if (revalidationInProgress.has(year)) return;
+	if (revalidationInProgress.has(year)) {
+		return;
+	}
 
 	revalidationInProgress.add(year);
 

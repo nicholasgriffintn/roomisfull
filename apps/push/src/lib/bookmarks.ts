@@ -87,7 +87,11 @@ export async function getBookmarksByUserIds(
 
 		for (const row of result.results as Array<Record<string, unknown>>) {
 			const userId = row.user_id as string;
-			if (!userId) continue;
+
+			if (!userId) {
+				continue;
+			}
+
 			const existing = bookmarksByUserId.get(userId) ?? [];
 			existing.push(row as unknown as Bookmark);
 			bookmarksByUserId.set(userId, existing);

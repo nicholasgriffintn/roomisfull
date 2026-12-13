@@ -38,7 +38,10 @@ export function useBookmark({ year, slug }: { year: number; slug: string }): {
 	const { data: serverBookmark, isLoading: serverLoading } = useQuery({
 		queryKey: bookmarkQueryKeys.item(year, slug),
 		queryFn: async () => {
-			if (!user?.id) return null;
+			if (!user?.id) {
+				return null;
+			}
+
 			const data = await getEventBookmarkFromServer({ data: { year, slug } });
 			return data;
 		},

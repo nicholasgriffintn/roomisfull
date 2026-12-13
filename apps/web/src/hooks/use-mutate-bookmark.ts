@@ -195,7 +195,10 @@ export function useMutateBookmark({ year }: { year: number }) {
 			const previousBookmarks = queryClient.getQueryData(serverQueryKey);
 
 			queryClient.setQueryData(serverQueryKey, (old: Bookmark[] | null) => {
-				if (!old) return null;
+				if (!old) {
+					return null;
+				}
+
 				return old.map((bookmark) =>
 					bookmark.id === id ? { ...bookmark, ...updates } : bookmark,
 				);

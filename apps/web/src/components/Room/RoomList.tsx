@@ -65,8 +65,14 @@ export function RoomList({
 		);
 
 		const sortedBuildings = Object.keys(roomsByBuilding).sort((a, b) => {
-			if (a === "Other") return 1;
-			if (b === "Other") return -1;
+			if (a === "Other") {
+				return 1;
+			}
+
+			if (b === "Other") {
+				return -1;
+			}
+
 			return a.localeCompare(b);
 		});
 

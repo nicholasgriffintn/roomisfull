@@ -56,9 +56,16 @@ export function SharedVideoElement({
 		let cancelled = false;
 		(async () => {
 			const mod = await import("hls.js");
-			if (cancelled) return;
+
+			if (cancelled) {
+				return;
+			}
+
 			const Hls = mod.default;
-			if (!Hls.isSupported()) return;
+
+			if (!Hls.isSupported()) {
+				return;
+			}
 
 			if (hlsRef.current) {
 				hlsRef.current.destroy();
@@ -78,7 +85,9 @@ export function SharedVideoElement({
 			});
 
 			hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
-				if (!data.fatal) return;
+				if (!data.fatal) {
+					return;
+				}
 
 				switch (data.type) {
 					case Hls.ErrorTypes.NETWORK_ERROR:
@@ -105,7 +114,9 @@ export function SharedVideoElement({
 		};
 	}, [streamUrl, videoRef]);
 
-	if (!event && (!resolvedSources || resolvedSources.length === 0)) return null;
+	if (!event && (!resolvedSources || resolvedSources.length === 0)) {
+		return null;
+	}
 
 	const subtitleTrack = event?.links?.find((link) =>
 		link.href.endsWith(".vtt"),
@@ -115,8 +126,14 @@ export function SharedVideoElement({
 		: null;
 
 	const sortedSources = [...resolvedSources].sort((a, b) => {
-		if (a.type.includes("mp4")) return -1;
-		if (b.type.includes("mp4")) return 1;
+		if (a.type.includes("mp4")) {
+			return -1;
+		}
+
+		if (b.type.includes("mp4")) {
+			return 1;
+		}
+
 		return 0;
 	});
 

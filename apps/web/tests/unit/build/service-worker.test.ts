@@ -184,7 +184,9 @@ function loadWorker(source: string) {
 				registerRoute: (
 					matcher: NavigationRoute | ((context: { url: URL }) => boolean),
 				) => {
-					if (!(matcher instanceof NavigationRoute)) matchers.push(matcher);
+					if (!(matcher instanceof NavigationRoute)) {
+						matchers.push(matcher);
+					}
 				},
 				NavigationRoute,
 				setDefaultHandler: vi.fn(),

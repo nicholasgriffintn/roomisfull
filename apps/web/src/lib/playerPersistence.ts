@@ -32,7 +32,10 @@ const DEFAULT_PLAYER_STATE: PlayerState = {
 export function getPlayerState(): PlayerState {
 	try {
 		const stored = localStorage.getItem(PLAYER_STATE_KEY);
-		if (!stored) return DEFAULT_PLAYER_STATE;
+
+		if (!stored) {
+			return DEFAULT_PLAYER_STATE;
+		}
 
 		const parsed = JSON.parse(stored) as PlayerState;
 		return { ...DEFAULT_PLAYER_STATE, ...parsed };

@@ -13,17 +13,30 @@ type UserAvatarProps = {
 };
 
 function getInitials(name?: string | null): string {
-	if (!name) return "?";
+	if (!name) {
+		return "?";
+	}
+
 	const parts = name.trim().split(/\s+/).filter(Boolean);
-	if (parts.length === 0) return "?";
+
+	if (parts.length === 0) {
+		return "?";
+	}
+
 	const first = parts[0]?.[0] ?? "?";
 	const last = parts.length > 1 ? parts[parts.length - 1]?.[0] : "";
 	return `${first}${last}`.toUpperCase();
 }
 
 function getDisplayName(user: SessionUser | User): string {
-	if (user.name) return user.name;
-	if (user.email) return user.email.split("@")[0] ?? "Anonymous";
+	if (user.name) {
+		return user.name;
+	}
+
+	if (user.email) {
+		return user.email.split("@")[0] ?? "Anonymous";
+	}
+
 	return "Anonymous";
 }
 

@@ -28,7 +28,9 @@ export function useAuth() {
 	});
 
 	useEffect(() => {
-		if (!user?.id) return;
+		if (!user?.id) {
+			return;
+		}
 
 		let isMounted = true;
 		let syncTimeout: NodeJS.Timeout | undefined;

@@ -54,7 +54,10 @@ function isConference(value: unknown): value is Conference {
 }
 
 function isEvent(value: unknown): value is ProcessedEvent {
-	if (!isRecord(value)) return false;
+	if (!isRecord(value)) {
+		return false;
+	}
+
 	return (
 		[
 			"id",
@@ -188,13 +191,16 @@ export function validateSchedule(
 			!Object.hasOwn(data.rooms, event.room) ||
 			!Object.hasOwn(data.days, event.day) ||
 			!Object.hasOwn(data.types, event.type)
-		)
+		) {
 			throw new Error(`Invalid schedule references for event ${id}`);
+		}
+
 		if (
 			!/^([01]\d|2[0-3]):[0-5]\d$/.test(event.startTime) ||
 			!/^\d{2,}:[0-5]\d$/.test(event.duration)
-		)
+		) {
 			throw new Error(`Invalid schedule time for event ${id}`);
+		}
 	}
 	for (const [id, day] of Object.entries(data.days)) {
 		if (
@@ -202,11 +208,15 @@ export function validateSchedule(
 			data.conference.days[day.id - 1] !== day.date ||
 			!Number.isFinite(Date.parse(day.start)) ||
 			!Number.isFinite(Date.parse(day.end))
-		)
+		) {
 			throw new Error(`Invalid schedule day ${id}`);
+		}
 	}
-	if (Object.keys(data.days).length !== data.conference.days.length)
+
+	if (Object.keys(data.days).length !== data.conference.days.length) {
 		throw new Error("Schedule days do not match conference dates");
+	}
+
 	const days = data.days;
 	for (const [id, track] of Object.entries(data.tracks)) {
 		if (
@@ -214,7 +224,8 @@ export function validateSchedule(
 			!Object.hasOwn(data.types, track.type) ||
 			!Object.hasOwn(data.rooms, track.room) ||
 			!track.day.every((day) => Object.hasOwn(days, day))
-		)
+		) {
 			throw new Error(`Invalid schedule track ${id}`);
+		}
 	}
 }

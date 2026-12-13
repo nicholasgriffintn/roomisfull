@@ -90,8 +90,11 @@ describe("deployment domains", () => {
 			);
 			expect(urls.every((url) => !shouldNoIndex(url))).toBe(true);
 			expect(urls.every((url) => canonicalUrl(url, config) === url)).toBe(true);
-			if (config.conference)
+
+			if (config.conference) {
 				expect(urls).toContain("https://fosdempwa.com/?year=2025");
+			}
+
 			const head = handleDeploymentRequest(
 				new Request(`${config.origin}/sitemap.xml`, { method: "HEAD" }),
 				config,

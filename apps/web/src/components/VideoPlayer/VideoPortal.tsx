@@ -29,7 +29,10 @@ export function VideoPortal() {
 
 	useEffect(() => {
 		const container = portalContainerRef.current;
-		if (!container) return;
+
+		if (!container) {
+			return;
+		}
 
 		if (!portalTarget || !currentEvent?.id) {
 			if (container.parentElement) {

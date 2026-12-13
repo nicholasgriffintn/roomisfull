@@ -11,8 +11,11 @@
 		"dev:fosdem": "pnpm --filter @roomisfull/web dev:fosdem",
 		"build": "pnpm --filter @roomisfull/web build",
 		"test": "pnpm -r --if-present test",
-		"lint": "pnpm -r --if-present lint",
+		"lint": "biome lint apps packages",
 		"typecheck": "pnpm -r --if-present typecheck",
 		"format": "pnpm --filter @roomisfull/web format"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11"
 	}
 }

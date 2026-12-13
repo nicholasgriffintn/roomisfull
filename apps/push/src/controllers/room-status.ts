@@ -52,7 +52,10 @@ function extractRoomStatuses(data: unknown): RoomStatusResponse[] {
 }
 
 async function fetchRoomStatuses(): Promise<RoomStatusResponse[]> {
-	if (!ROOMS_API) return [];
+	if (!ROOMS_API) {
+		return [];
+	}
+
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
@@ -108,7 +111,9 @@ async function storeRoomStatuses(
 	statuses: RoomStatusResponse[],
 	env: Env,
 ): Promise<void> {
-	if (!statuses.length) return;
+	if (!statuses.length) {
+		return;
+	}
 
 	const latestStates = await getLatestRoomStates(
 		statuses.map((status) => status.roomname),
@@ -341,7 +346,9 @@ export async function triggerRoomStatusNotifications(
 			? bookmarks
 			: bookmarks.filter((bookmark) => Number(bookmark.priority) <= 1);
 
-		if (!filteredBookmarks.length) continue;
+		if (!filteredBookmarks.length) {
+			continue;
+		}
 
 		const enrichedBookmarks = enrichBookmarks(
 			filteredBookmarks,
@@ -355,7 +362,9 @@ export async function triggerRoomStatusNotifications(
 		const day = conferenceNow.getUTCDate();
 
 		for (const bookmark of todayBookmarks) {
-			if (!fillingRoomSet.has(bookmark.room)) continue;
+			if (!fillingRoomSet.has(bookmark.room)) {
+				continue;
+			}
 
 			const [hours, minutes] = bookmark.startTime.split(":").map(Number);
 			if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {

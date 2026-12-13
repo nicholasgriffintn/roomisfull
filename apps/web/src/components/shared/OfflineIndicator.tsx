@@ -56,13 +56,18 @@ export function OfflineIndicator() {
 				setSyncStatus("syncing");
 
 				void syncOfflineData().finally(() => {
-					if (isCleanedUp) return;
+					if (isCleanedUp) {
+						return;
+					}
 
 					if (resetTimeoutId !== undefined) {
 						window.clearTimeout(resetTimeoutId);
 					}
 					resetTimeoutId = window.setTimeout(() => {
-						if (isCleanedUp) return;
+						if (isCleanedUp) {
+							return;
+						}
+
 						setIsVisible(false);
 						setSyncStatus("idle");
 					}, 5000);
@@ -72,7 +77,10 @@ export function OfflineIndicator() {
 		};
 
 		const handleOffline = () => {
-			if (isCleanedUp) return;
+			if (isCleanedUp) {
+				return;
+			}
+
 			setIsVisible(true);
 			setSyncStatus("idle");
 			wasOfflineRef.current = true;
@@ -149,7 +157,9 @@ export function OfflineIndicator() {
 		}
 	};
 
-	if (!isClient || !isVisible) return null;
+	if (!isClient || !isVisible) {
+		return null;
+	}
 
 	return (
 		<div

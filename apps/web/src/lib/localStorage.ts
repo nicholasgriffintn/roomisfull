@@ -91,7 +91,10 @@ async function openDatabase(): Promise<IDBDatabase | null> {
 
 async function getAllFromStore<T>(storeName: StoreName): Promise<T[]> {
 	const db = await openDatabase();
-	if (!db) return [];
+
+	if (!db) {
+		return [];
+	}
 
 	const transaction = db.transaction(storeName, "readonly");
 	const store = transaction.objectStore(storeName);
@@ -111,7 +114,10 @@ async function getFromStore<T>(
 	key: IDBValidKey,
 ): Promise<T | null> {
 	const db = await openDatabase();
-	if (!db) return null;
+
+	if (!db) {
+		return null;
+	}
 
 	const transaction = db.transaction(storeName, "readonly");
 	const store = transaction.objectStore(storeName);
@@ -318,7 +324,10 @@ export async function updateLocalBookmark(
 			STORE_NAMES.BOOKMARKS,
 			id,
 		);
-		if (!existing) return null;
+
+		if (!existing) {
+			return null;
+		}
 
 		const updatedBookmark: LocalBookmark = {
 			...existing,
@@ -354,7 +363,10 @@ export async function removeLocalBookmark(
 			STORE_NAMES.BOOKMARKS,
 			id,
 		);
-		if (!existing) return false;
+
+		if (!existing) {
+			return false;
+		}
 
 		await deleteFromStore(STORE_NAMES.BOOKMARKS, id);
 
@@ -451,7 +463,10 @@ export async function updateLocalNote(
 ): Promise<LocalNote | null> {
 	try {
 		const existing = await getFromStore<LocalNote>(STORE_NAMES.NOTES, id);
-		if (!existing) return null;
+
+		if (!existing) {
+			return null;
+		}
 
 		const updatedNote: LocalNote = {
 			...existing,
@@ -486,7 +501,10 @@ export async function removeLocalNote(
 ): Promise<boolean> {
 	try {
 		const existing = await getFromStore<LocalNote>(STORE_NAMES.NOTES, id);
-		if (!existing) return false;
+
+		if (!existing) {
+			return false;
+		}
 
 		await deleteFromStore(STORE_NAMES.NOTES, id);
 

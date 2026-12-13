@@ -7,8 +7,11 @@ export function createConferenceTemplate(
 	year: string,
 ): BuildDataResult {
 	const dates = config.editions[year]?.dates;
-	if (!dates?.length)
+
+	if (!dates?.length) {
 		throw new Error(`No conference dates configured for ${year}`);
+	}
+
 	return {
 		conference: {
 			acronym: `${config.id}-${year}`,

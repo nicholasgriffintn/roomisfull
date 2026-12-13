@@ -57,7 +57,10 @@ export function NavSearch({
 	const latestQueryRef = useRef("");
 
 	const ensureFuseLoaded = useCallback(async () => {
-		if (FuseImpl) return FuseImpl;
+		if (FuseImpl) {
+			return FuseImpl;
+		}
+
 		const mod = await import("fuse.js");
 		const impl = mod.default;
 		setFuseImpl(() => impl);
@@ -96,7 +99,10 @@ export function NavSearch({
 	}, []);
 
 	const tracksIndex = useMemo(() => {
-		if (!scheduleData || !FuseImpl) return null;
+		if (!scheduleData || !FuseImpl) {
+			return null;
+		}
+
 		return createSearchIndex(
 			FuseImpl,
 			Object.values(scheduleData.tracks),
@@ -105,7 +111,10 @@ export function NavSearch({
 	}, [scheduleData, FuseImpl]);
 
 	const eventsIndex = useMemo(() => {
-		if (!scheduleData || !FuseImpl) return null;
+		if (!scheduleData || !FuseImpl) {
+			return null;
+		}
+
 		return createSearchIndex(
 			FuseImpl,
 			Object.values(scheduleData.events),
@@ -114,7 +123,10 @@ export function NavSearch({
 	}, [scheduleData, FuseImpl]);
 
 	const roomsIndex = useMemo(() => {
-		if (!scheduleData || !FuseImpl) return null;
+		if (!scheduleData || !FuseImpl) {
+			return null;
+		}
+
 		return createSearchIndex(
 			FuseImpl,
 			Object.values(scheduleData.rooms),
@@ -236,7 +248,11 @@ export function NavSearch({
 	const goToSearchPage = useCallback(
 		(query: string) => {
 			const trimmed = query.trim();
-			if (!trimmed) return;
+
+			if (!trimmed) {
+				return;
+			}
+
 			navigate(
 				buildSearchLink({
 					year,
@@ -444,7 +460,10 @@ export function NavSearch({
 					id="search"
 					ref={(el) => {
 						searchInputRef.current = el;
-						if (inputRef) inputRef.current = el;
+
+						if (inputRef) {
+							inputRef.current = el;
+						}
 					}}
 					name="q"
 					type="search"

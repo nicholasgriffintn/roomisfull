@@ -29,7 +29,11 @@ export function ImportBookmarksSheet({
 	const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.currentTarget.files?.[0];
 		e.currentTarget.value = "";
-		if (!file) return;
+
+		if (!file) {
+			return;
+		}
+
 		await onImport(file);
 	};
 

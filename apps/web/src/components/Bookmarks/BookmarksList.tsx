@@ -119,7 +119,10 @@ export function BookmarksList({
 	isProfilePage = false,
 }: BookmarksListProps) {
 	const organizedBookmarks = useMemo(() => {
-		if (!bookmarks || bookmarks.length === 0) return {};
+		if (!bookmarks || bookmarks.length === 0) {
+			return {};
+		}
+
 		return organizeBookmarks(bookmarks);
 	}, [bookmarks]);
 
@@ -143,7 +146,11 @@ export function BookmarksList({
 		const formattedEvents = bookmarkedEvents
 			.map((bookmark) => {
 				const event = scheduleData.events[bookmark.slug];
-				if (!event || !isEvent(event)) return null;
+
+				if (!event || !isEvent(event)) {
+					return null;
+				}
+
 				return {
 					...event,
 					priority: "priority" in bookmark ? bookmark.priority || null : null,
@@ -159,7 +166,10 @@ export function BookmarksList({
 		const formattedTracks = bookmarkedTracks
 			.map((bookmark) => {
 				const track = scheduleData.tracks[bookmark.slug];
-				if (!track || !isTrack(track)) return null;
+
+				if (!track || !isTrack(track)) {
+					return null;
+				}
 
 				return {
 					id: track.id,

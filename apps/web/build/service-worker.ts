@@ -54,8 +54,11 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 	const revision = createHash("sha256")
 		.update(source)
 		.update(JSON.stringify(urls));
-	for (const path of paths)
+
+	for (const path of paths) {
 		revision.update(await readFile(join(clientDir, path)));
+	}
+
 	const config = {
 		cachePrefix: `roomisfull-${conference.id}`,
 		revision: revision.digest("hex"),

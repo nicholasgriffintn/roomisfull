@@ -80,7 +80,9 @@ export function detectEventConflicts(
 	const conflicts: EventConflict[] = [];
 
 	for (const dayEvents of byDay.values()) {
-		if (dayEvents.length < 2) continue;
+		if (dayEvents.length < 2) {
+			continue;
+		}
 
 		dayEvents.sort((a, b) => a.start - b.start);
 

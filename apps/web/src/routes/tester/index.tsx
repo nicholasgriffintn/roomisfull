@@ -58,7 +58,9 @@ function AdminTestPage() {
 	const activeSubscriptions = loaderData.subscriptions?.length ?? 0;
 
 	const handleSendTest = async () => {
-		if (!resolvedUser) return;
+		if (!resolvedUser) {
+			return;
+		}
 
 		setSending(true);
 		setResult(null);

@@ -50,7 +50,9 @@ export function EventNotes({ year, event, isMobile }: EventNotesProps) {
 	};
 
 	const handleSave = () => {
-		if (!note.trim()) return;
+		if (!note.trim()) {
+			return;
+		}
 
 		const timestamp = createStandardDate(new Date()).getTime();
 

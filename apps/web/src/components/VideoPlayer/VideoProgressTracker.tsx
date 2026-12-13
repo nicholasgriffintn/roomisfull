@@ -10,7 +10,11 @@ const SAVE_INTERVAL_MS = 30000;
 
 export function VideoProgressTracker() {
 	const { currentEvent, year } = usePlayer();
-	if (!currentEvent) return null;
+
+	if (!currentEvent) {
+		return null;
+	}
+
 	return <EventProgressTracker key={`${year}:${currentEvent.id}`} />;
 }
 
@@ -37,11 +41,20 @@ function EventProgressTracker() {
 	const saveProgress = useCallback(
 		(video = videoRef.current) => {
 			const bookmarkId = bookmarkIdRef.current;
-			if (!video || !bookmarkId || isLive) return;
+
+			if (!video || !bookmarkId || isLive) {
+				return;
+			}
 
 			const currentTime = Math.floor(video.currentTime);
-			if (currentTime === lastSavedTimeRef.current) return;
-			if (currentTime < 5) return;
+
+			if (currentTime === lastSavedTimeRef.current) {
+				return;
+			}
+
+			if (currentTime < 5) {
+				return;
+			}
 
 			lastSavedTimeRef.current = currentTime;
 			const playbackSpeed = video.playbackRate.toString();
@@ -57,7 +70,11 @@ function EventProgressTracker() {
 
 	const handleVideoEnded = useCallback(() => {
 		const bookmarkId = bookmarkIdRef.current;
-		if (!bookmarkId || isLive) return;
+
+		if (!bookmarkId || isLive) {
+			return;
+		}
+
 		markWatchedRef.current(bookmarkId);
 	}, [isLive]);
 
@@ -88,7 +105,10 @@ function EventProgressTracker() {
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video || isLive) return;
+
+		if (!video || isLive) {
+			return;
+		}
 
 		video.addEventListener("ended", handleVideoEnded);
 		return () => {
@@ -98,7 +118,10 @@ function EventProgressTracker() {
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video || isLive) return;
+
+		if (!video || isLive) {
+			return;
+		}
 
 		const handlePause = () => {
 			saveProgress();
@@ -112,13 +135,22 @@ function EventProgressTracker() {
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video || isLive || !bookmark?.watch_progress_seconds) return;
-		if (hasRestoredProgressRef.current) return;
+
+		if (!video || isLive || !bookmark?.watch_progress_seconds) {
+			return;
+		}
+
+		if (hasRestoredProgressRef.current) {
+			return;
+		}
 
 		const savedProgress = bookmark.watch_progress_seconds;
 
 		const handleLoadedMetadata = () => {
-			if (hasRestoredProgressRef.current) return;
+			if (hasRestoredProgressRef.current) {
+				return;
+			}
+
 			if (savedProgress > 0 && savedProgress < video.duration - 10) {
 				const currentTime = video.currentTime;
 				if (currentTime < savedProgress - 1) {

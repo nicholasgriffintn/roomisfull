@@ -25,7 +25,11 @@ export function handleDeploymentRequest(
 		canonical.search = url.search;
 		return Response.redirect(canonical.href, 308);
 	}
-	if (request.method !== "GET" && request.method !== "HEAD") return;
+
+	if (request.method !== "GET" && request.method !== "HEAD") {
+		return;
+	}
+
 	const documents = {
 		"/robots.txt": { type: "text/plain", body: () => createRobots(config) },
 		"/sitemap.xml": {

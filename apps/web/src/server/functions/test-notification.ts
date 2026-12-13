@@ -39,8 +39,10 @@ export const sendTestNotification = createServerFn({
 			const pushServiceUrl =
 				process.env.PUSH_SERVICE_URL ||
 				conferenceConfig.integrations.pushServiceUrl;
-			if (!pushServiceUrl)
+
+			if (!pushServiceUrl) {
 				throw new Error("Push notifications are not configured");
+			}
 
 			const url = new URL(pushServiceUrl);
 			url.searchParams.set("test", "true");
@@ -50,8 +52,10 @@ export const sendTestNotification = createServerFn({
 			}
 
 			const cronSecret = process.env.CRON_SECRET;
-			if (!cronSecret)
+
+			if (!cronSecret) {
 				throw new Error("Push service authorisation is not configured");
+			}
 
 			const response = await fetch(url.toString(), {
 				method: "GET",

@@ -10,14 +10,19 @@
 	workbox.core.setCacheNameDetails({ prefix: config.cachePrefix });
 
 	self.addEventListener("message", (event) => {
-		if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+		if (event.data?.type === "SKIP_WAITING") {
+			self.skipWaiting();
+		}
 	});
 	self.addEventListener("install", () => self.skipWaiting());
 
 	setCatchHandler(async ({ request }) => {
 		if (request.destination === "document") {
 			const offline = await workbox.precaching.matchPrecache("/offline");
-			if (offline) return offline;
+
+			if (offline) {
+				return offline;
+			}
 		}
 		return Response.error();
 	});
@@ -115,7 +120,10 @@
 	});
 
 	self.addEventListener("push", (event) => {
-		if (!event.data) return;
+		if (!event.data) {
+			return;
+		}
+
 		const data = event.data.json();
 		event.waitUntil(
 			self.registration.showNotification(data.title, {
@@ -128,15 +136,21 @@
 	});
 	self.addEventListener("notificationclick", (event) => {
 		event.notification.close();
-		if (event.notification.data)
+
+		if (event.notification.data) {
 			event.waitUntil(self.clients.openWindow(event.notification.data));
+		}
 	});
 	self.addEventListener("sync", (event) => {
-		if (event.tag !== "bookmark-sync") return;
+		if (event.tag !== "bookmark-sync") {
+			return;
+		}
+
 		event.waitUntil(
 			self.clients.matchAll().then((clients) => {
-				for (const client of clients)
+				for (const client of clients) {
 					client.postMessage({ type: "TRIGGER_BACKGROUND_SYNC" });
+				}
 			}),
 		);
 	});

@@ -27,19 +27,29 @@ export async function verifyTurnstileToken({
 	remoteIp,
 	request = globalThis.fetch,
 }: TurnstileVerificationOptions): Promise<boolean> {
-	if (!token || token.length > 2_048 || !secret) return false;
+	if (!token || token.length > 2_048 || !secret) {
+		return false;
+	}
+
 	const body = new URLSearchParams({
 		secret,
 		response: token,
 	});
-	if (remoteIp) body.set("remoteip", remoteIp);
+
+	if (remoteIp) {
+		body.set("remoteip", remoteIp);
+	}
 
 	const response = await request(TURNSTILE_VERIFY_ENDPOINT, {
 		method: "POST",
 		headers: { "Content-Type": "application/x-www-form-urlencoded" },
 		body,
 	});
-	if (!response.ok) return false;
+
+	if (!response.ok) {
+		return false;
+	}
+
 	const result: unknown = await response.json();
 	return (
 		isRecord(result) &&

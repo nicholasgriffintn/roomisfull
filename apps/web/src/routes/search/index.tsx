@@ -122,11 +122,20 @@ function SearchPage() {
 	}, [query]);
 
 	useEffect(() => {
-		if (!query.trim()) return;
-		if (FuseImpl) return;
+		if (!query.trim()) {
+			return;
+		}
+
+		if (FuseImpl) {
+			return;
+		}
+
 		let cancelled = false;
 		import("fuse.js").then((mod) => {
-			if (cancelled) return;
+			if (cancelled) {
+				return;
+			}
+
 			setFuseImpl(() => mod.default);
 		});
 		return () => {
@@ -139,7 +148,9 @@ function SearchPage() {
 	);
 
 	const fuseIndexes = useMemo(() => {
-		if (!scheduleData || !FuseImpl) return null;
+		if (!scheduleData || !FuseImpl) {
+			return null;
+		}
 
 		return {
 			tracks: createSearchIndex(
@@ -161,7 +172,7 @@ function SearchPage() {
 	}, [scheduleData, FuseImpl]);
 
 	const searchResults = useMemo(() => {
-		if (!scheduleData || !query || !fuseIndexes)
+		if (!scheduleData || !query || !fuseIndexes) {
 			return {
 				tracks: [],
 				events: [],
@@ -170,6 +181,7 @@ function SearchPage() {
 				eventsWithScores: [],
 				roomsWithScores: [],
 			};
+		}
 
 		const trackResults = fuseIndexes.tracks.search(query) as Array<
 			FuseResult<Track>
@@ -223,7 +235,10 @@ function SearchPage() {
 	} = searchResults;
 
 	const trackIdToName = useMemo(() => {
-		if (!scheduleData) return {};
+		if (!scheduleData) {
+			return {};
+		}
+
 		return Object.values(scheduleData.tracks).reduce<Record<string, string>>(
 			(acc, t) => {
 				acc[t.id] = t.name;
@@ -263,12 +278,17 @@ function SearchPage() {
 	const formattedRooms = rawRooms.map(formatRoom) as RoomData[];
 
 	const getBestScore = (items: Array<{ score?: number }>) => {
-		if (items.length === 0) return Number.POSITIVE_INFINITY;
+		if (items.length === 0) {
+			return Number.POSITIVE_INFINITY;
+		}
+
 		return Math.min(...items.map((item) => item.score ?? 1));
 	};
 
 	const trackOptions = useMemo(() => {
-		if (!scheduleData) return [];
+		if (!scheduleData) {
+			return [];
+		}
 
 		return Object.values(scheduleData.tracks)
 			.map((t) => ({ label: t.name, value: t.id }))
@@ -276,7 +296,9 @@ function SearchPage() {
 	}, [scheduleData]);
 
 	const timeSlotOptions = useMemo(() => {
-		if (!scheduleData) return [];
+		if (!scheduleData) {
+			return [];
+		}
 
 		const slots = generateTimeSlots(Object.values(scheduleData.events)).map(
 			(slot) => slot.time,

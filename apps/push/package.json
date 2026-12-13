@@ -20,14 +20,14 @@
 		"db:migrate:prod": "wrangler d1 migrations apply DB --remote"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "5.20261203.1",
-		"vitest": "5.1.2",
+		"@cloudflare/workers-types": "5.20261210.1",
 		"typescript": "7.0.2",
-		"wrangler": "4.170.0"
+		"vitest": "5.1.2",
+		"wrangler": "4.173.1"
 	},
 	"dependencies": {
-		"@sentry/cloudflare": "11.20.0",
-		"webpush-webcrypto": "1.0.5",
-		"@roomisfull/conference": "workspace:*"
+		"@roomisfull/conference": "workspace:*",
+		"@sentry/cloudflare": "11.27.0",
+		"webpush-webcrypto": "1.0.5"
 	}
 }

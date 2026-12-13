@@ -41,7 +41,9 @@ export function useNotes({ year, event }: UseNotesArgs) {
 	const { data: serverNotes, isLoading: serverLoading } = useQuery({
 		queryKey: serverQueryKey,
 		queryFn: async () => {
-			if (!user?.id) return [];
+			if (!user?.id) {
+				return [];
+			}
 
 			const notes = await getNotesFromServer({
 				data: { year, eventId: event?.id },
@@ -226,9 +228,17 @@ export function useNotes({ year, event }: UseNotesArgs) {
 	});
 
 	useEffect(() => {
-		if (!user?.id) return;
-		if (!serverNotes || !localNotes) return;
-		if (reconciliationInProgress.current) return;
+		if (!user?.id) {
+			return;
+		}
+
+		if (!serverNotes || !localNotes) {
+			return;
+		}
+
+		if (reconciliationInProgress.current) {
+			return;
+		}
 
 		let cancelled = false;
 		reconciliationInProgress.current = true;
@@ -255,7 +265,9 @@ export function useNotes({ year, event }: UseNotesArgs) {
 				);
 
 				const operations = validServerNotes.map(async (serverNote) => {
-					if (cancelled) return { status: "skipped" };
+					if (cancelled) {
+						return { status: "skipped" };
+					}
 
 					const key = String(serverNote.id);
 					const existingLocalByServerId = localServerIdMap.get(key);

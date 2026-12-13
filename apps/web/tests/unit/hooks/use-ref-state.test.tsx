@@ -50,7 +50,9 @@ describe("useRefState", () => {
     expect(result.current[0]).toBe(0);
 
     act(() => {
-      if (rafCallback) rafCallback(0);
+      if (rafCallback) {
+        rafCallback(0);
+      }
     });
 
     expect(result.current[0]).toBe(42);
@@ -64,7 +66,9 @@ describe("useRefState", () => {
     });
 
     act(() => {
-      if (rafCallback) rafCallback(0);
+      if (rafCallback) {
+        rafCallback(0);
+      }
     });
 
     expect(result.current[0]).toBe(15);

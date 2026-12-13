@@ -32,7 +32,11 @@ export function dateTimeInZone(
 			Number(parts.second),
 		);
 		const adjustment = wallTime - represented;
-		if (adjustment === 0) return new Date(instant).toISOString();
+
+		if (adjustment === 0) {
+			return new Date(instant).toISOString();
+		}
+
 		instant += adjustment;
 	}
 	throw new Error(`Invalid local conference time: ${date} ${time} ${timeZone}`);

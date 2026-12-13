@@ -52,12 +52,13 @@ export function RoomPlayer({
 		"w-full h-full",
 	);
 
-	if (!streamUrl)
+	if (!streamUrl) {
 		return (
 			<p className="text-muted-foreground">
 				Room streaming is not available for this conference.
 			</p>
 		);
+	}
 
 	return (
 		<div className={containerClassName}>

@@ -25,7 +25,10 @@ export const createYearTemplate = (
 	year: string,
 	config: ConferenceConfig = conferenceConfig,
 ): BuildDataResult => {
-	if (config.schedule.provider === "fosdem") return createFosdemTemplate(year);
+	if (config.schedule.provider === "fosdem") {
+		return createFosdemTemplate(year);
+	}
+
 	return createConferenceTemplate(config, year);
 };
 

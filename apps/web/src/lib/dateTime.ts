@@ -12,8 +12,10 @@ export function formatTime(seconds?: number | null) {
 }
 
 export function createStandardDate(date: Date | string | number) {
-	if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date))
+	if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
 		return new Date(`${date}T00:00:00`);
+	}
+
 	return new Date(
 		new Date(date).toLocaleString("en-US", { timeZone: constants.TIME_ZONE }),
 	);
@@ -91,7 +93,10 @@ export function isEventLive(
 	try {
 		const now = referenceTime ?? new Date();
 		const eventStart = getEventDateTime(event, conference);
-		if (!eventStart) return false;
+
+		if (!eventStart) {
+			return false;
+		}
 
 		const duration = parseEventDuration(event.duration);
 		const eventEnd = new Date(eventStart.getTime() + duration);
@@ -112,7 +117,10 @@ export function isEventUpcoming(
 	try {
 		const now = referenceTime ?? new Date();
 		const eventStart = getEventDateTime(event, conference);
-		if (!eventStart) return false;
+
+		if (!eventStart) {
+			return false;
+		}
 
 		const timeUntilStart = eventStart.getTime() - now.getTime();
 		return timeUntilStart > 0 && timeUntilStart <= withinMinutes * 60 * 1000;
@@ -130,7 +138,10 @@ export function isEventFinished(
 	try {
 		const now = referenceTime ?? new Date();
 		const eventStart = getEventDateTime(event, conference);
-		if (!eventStart) return false;
+
+		if (!eventStart) {
+			return false;
+		}
 
 		const duration = parseEventDuration(event.duration);
 		const eventEnd = new Date(eventStart.getTime() + duration);
@@ -183,9 +194,15 @@ type DayLike = { id: string; date?: string };
 export function resolveTodayDayId(
 	days: Array<DayLike> | Record<string, DayLike> | undefined,
 ): string | undefined {
-	if (!days) return undefined;
+	if (!days) {
+		return undefined;
+	}
+
 	const resolvedDays = Array.isArray(days) ? days : Object.values(days);
-	if (resolvedDays.length === 0) return undefined;
+
+	if (resolvedDays.length === 0) {
+		return undefined;
+	}
 
 	const today = createStandardDate(new Date());
 	const targetYear = today.getFullYear();
@@ -193,7 +210,10 @@ export function resolveTodayDayId(
 	const targetDate = today.getDate();
 
 	return resolvedDays.find((day) => {
-		if (!day.date) return false;
+		if (!day.date) {
+			return false;
+		}
+
 		const dayDate = createStandardDate(day.date);
 		return (
 			dayDate.getFullYear() === targetYear &&

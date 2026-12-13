@@ -110,7 +110,11 @@ export const importBookmarksCsv = createServerFn({
 
 		for (const row of rows) {
 			const id = String(row.id).trim();
-			if (!id) continue;
+
+			if (!id) {
+				continue;
+			}
+
 			const priority = typeof row.priority === "number" ? row.priority : null;
 
 			if (row.type === "event") {

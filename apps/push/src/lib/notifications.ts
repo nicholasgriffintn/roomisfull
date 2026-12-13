@@ -25,7 +25,10 @@ const APP_URL = conferenceConfig.appUrl;
 
 function minutesUntilStart(start: string, now = new Date()): number {
 	const [hours, minutes] = start.split(":").map(Number);
-	if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 0;
+
+	if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+		return 0;
+	}
 
 	const conferenceNow = createConferenceDate(now);
 	const year = conferenceNow.getUTCFullYear();
@@ -35,7 +38,10 @@ function minutesUntilStart(start: string, now = new Date()): number {
 
 	const diffMinutes =
 		(startTime.getTime() - conferenceNow.getTime()) / (1000 * 60);
-	if (!Number.isFinite(diffMinutes)) return 0;
+
+	if (!Number.isFinite(diffMinutes)) {
+		return 0;
+	}
 
 	return Math.max(0, Math.ceil(diffMinutes));
 }

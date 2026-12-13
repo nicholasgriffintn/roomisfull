@@ -3,12 +3,15 @@ import { Image } from "~/components/shared/Image";
 
 export function ConferenceMap() {
 	const map = conferenceConfig.map;
-	if (!map)
+
+	if (!map) {
 		return (
 			<p className="text-muted-foreground">
 				A venue map is not available for this conference.
 			</p>
 		);
+	}
+
 	return (
 		<div className="w-full">
 			<Image

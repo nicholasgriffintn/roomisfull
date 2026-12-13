@@ -122,7 +122,9 @@ export function BookmarkConflictNotice() {
 	const { data: serverBookmarks, isLoading: serverLoading } = useQuery({
 		queryKey: serverQueryKey,
 		queryFn: async () => {
-			if (!user?.id) return [];
+			if (!user?.id) {
+				return [];
+			}
 
 			return getBookmarksFromServer({
 				data: { year: selectedYear, status: "favourited" },
@@ -133,8 +135,13 @@ export function BookmarkConflictNotice() {
 	});
 
 	const conflicts = useMemo<BookmarkConflict[]>(() => {
-		if (!user?.id) return [];
-		if (!localBookmarks || !serverBookmarks) return [];
+		if (!user?.id) {
+			return [];
+		}
+
+		if (!localBookmarks || !serverBookmarks) {
+			return [];
+		}
 
 		const localEntries = localBookmarks.filter(
 			(bookmark) => bookmark.status === "favourited",
@@ -200,7 +207,9 @@ export function BookmarkConflictNotice() {
 		const map = new Map<string, string>();
 		if (scheduleData?.events) {
 			Object.entries(scheduleData.events).forEach(([slug, event]) => {
-				if (event?.id) map.set(String(event.id), slug);
+				if (event?.id) {
+					map.set(String(event.id), slug);
+				}
 			});
 		}
 		return map;
@@ -210,7 +219,9 @@ export function BookmarkConflictNotice() {
 		const map = new Map<string, string>();
 		if (scheduleData?.tracks) {
 			Object.entries(scheduleData.tracks).forEach(([slug, track]) => {
-				if (track?.id) map.set(String(track.id), slug);
+				if (track?.id) {
+					map.set(String(track.id), slug);
+				}
 			});
 		}
 		return map;
@@ -220,8 +231,13 @@ export function BookmarkConflictNotice() {
 		const map = new Map<string, Person>();
 		if (scheduleData?.persons) {
 			Object.values(scheduleData.persons).forEach((person) => {
-				if (person.id) map.set(String(person.id), person);
-				if (person.slug) map.set(person.slug, person);
+				if (person.id) {
+					map.set(String(person.id), person);
+				}
+
+				if (person.slug) {
+					map.set(person.slug, person);
+				}
 			});
 		}
 		return map;
@@ -333,7 +349,10 @@ export function BookmarkConflictNotice() {
 	};
 
 	const updateServer = async (conflict: ConflictWithLocal) => {
-		if (!user?.id) return;
+		if (!user?.id) {
+			return;
+		}
+
 		try {
 			await withBookmarkSyncLock(async () => {
 				const normalizedType = normalizeBookmarkType(conflict.local.type);
@@ -455,7 +474,10 @@ export function BookmarkConflictNotice() {
 	};
 
 	const handleUpdateServerGroup = async (group: ConflictWithLocal[]) => {
-		if (group.length === 0) return;
+		if (group.length === 0) {
+			return;
+		}
+
 		const ids = group.map((conflict) => conflict.id);
 		await runWithProcessing(ids, async () => {
 			for (const conflict of group) {
@@ -465,7 +487,10 @@ export function BookmarkConflictNotice() {
 	};
 
 	const handleRemoveLocalGroup = async (group: ConflictWithLocal[]) => {
-		if (group.length === 0) return;
+		if (group.length === 0) {
+			return;
+		}
+
 		const ids = group.map((conflict) => conflict.id);
 		await runWithProcessing(ids, async () => {
 			for (const conflict of group) {
@@ -475,7 +500,10 @@ export function BookmarkConflictNotice() {
 	};
 
 	const handleRemoveServerGroup = async (group: ServerOnlyConflict[]) => {
-		if (group.length === 0) return;
+		if (group.length === 0) {
+			return;
+		}
+
 		const ids = group.map((conflict) => conflict.id);
 		await runWithProcessing(ids, async () => {
 			for (const conflict of group) {
@@ -485,7 +513,10 @@ export function BookmarkConflictNotice() {
 	};
 
 	const handleAddToLocalGroup = async (group: ServerOnlyConflict[]) => {
-		if (group.length === 0) return;
+		if (group.length === 0) {
+			return;
+		}
+
 		const ids = group.map((conflict) => conflict.id);
 		await runWithProcessing(ids, async () => {
 			for (const conflict of group) {

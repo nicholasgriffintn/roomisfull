@@ -115,7 +115,10 @@ export class CacheManager {
 			try {
 				const result =
 					await this.kvCache.getWithMetadata<CacheMetadata>(prefixedKey);
-				if (!result.value) return null;
+
+				if (!result.value) {
+					return null;
+				}
 
 				let data: unknown;
 				if (
@@ -144,7 +147,10 @@ export class CacheManager {
 		}
 
 		const result = this.memoryCache.getWithStaleness(prefixedKey);
-		if (!result) return null;
+
+		if (!result) {
+			return null;
+		}
 
 		return { data: result.entry.data, isStale: result.isStale };
 	}

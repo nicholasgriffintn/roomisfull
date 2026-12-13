@@ -1,0 +1,73 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": false,
+		"clientKind": "git",
+		"useIgnoreFile": false
+	},
+	"files": {
+		"ignoreUnknown": false,
+		"includes": [
+			"apps/web/src/**/*",
+			"apps/*/{src,tests,build,scripts}/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+			"apps/*/*.config.ts",
+			"packages/*/{src,testing,tests}/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+			"!**/routeTree.gen.ts"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				"useBlockStatements": "error"
+			},
+			"suspicious": {
+				"noExplicitAny": "off"
+			}
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["**/*", "!apps/web/src/**/*"],
+			"linter": {
+				"rules": {
+					"preset": "none"
+				}
+			}
+		},
+		{
+			"includes": ["apps/web/src/components/VideoPlayer/Video.tsx"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"useMediaCaption": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/web/tests/**/*"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noComponentHookFactories": "off"
+					}
+				}
+			}
+		}
+	]
+}

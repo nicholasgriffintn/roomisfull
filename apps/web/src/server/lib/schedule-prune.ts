@@ -54,7 +54,11 @@ export const pruneConferenceData = (
 
 	for (const slug of eventSlugs) {
 		const event = data.events[slug];
-		if (!event) continue;
+
+		if (!event) {
+			continue;
+		}
+
 		events[slug] = event;
 		for (const dayId of toDayIds(event.day)) {
 			addDay(dayId);
@@ -63,7 +67,11 @@ export const pruneConferenceData = (
 
 	for (const slug of trackSlugs) {
 		const track = data.tracks[slug];
-		if (!track) continue;
+
+		if (!track) {
+			continue;
+		}
+
 		tracks[slug] = track;
 		addDay(String(track.day));
 	}

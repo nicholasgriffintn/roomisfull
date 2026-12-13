@@ -42,7 +42,11 @@ export interface FosdemAuthUser extends AuthUser {
 const users: UserStore<FosdemAuthUser> = {
 	async findById(userId) {
 		const id = Number(userId);
-		if (!Number.isSafeInteger(id)) return null;
+
+		if (!Number.isSafeInteger(id)) {
+			return null;
+		}
+
 		const record = await db.query.user.findFirst({
 			where: eq(userTable.id, id),
 		});
@@ -69,7 +73,10 @@ export async function resolveIdentity(
 		identity.provider,
 		identity.providerSubject,
 	);
-	if (existing && !existing.record.is_guest) return existing;
+
+	if (existing && !existing.record.is_guest) {
+		return existing;
+	}
 
 	if (identity.emailVerified && identity.email) {
 		const emailUser = await db.query.user.findFirst({
@@ -92,7 +99,10 @@ export async function resolveIdentity(
 				identity,
 				true,
 			);
-			if (upgraded) return toAuthUser(upgraded);
+
+			if (upgraded) {
+				return toAuthUser(upgraded);
+			}
 		}
 		return existing;
 	}
@@ -103,7 +113,10 @@ export async function resolveIdentity(
 			identity,
 			false,
 		);
-		if (upgraded) return toAuthUser(upgraded);
+
+		if (upgraded) {
+			return toAuthUser(upgraded);
+		}
 	}
 
 	try {
@@ -111,7 +124,11 @@ export async function resolveIdentity(
 			.insert(userTable)
 			.values(buildNewUserData(identity.provider, profile))
 			.returning();
-		if (!created) throw new Error("OAuth user creation failed.");
+
+		if (!created) {
+			throw new Error("OAuth user creation failed.");
+		}
+
 		await linkIdentity(created.id, identity);
 		return toAuthUser(created);
 	} catch (cause) {
@@ -119,7 +136,11 @@ export async function resolveIdentity(
 			identity.provider,
 			identity.providerSubject,
 		);
-		if (raced) return raced;
+
+		if (raced) {
+			return raced;
+		}
+
 		throw cause;
 	}
 }
@@ -135,7 +156,10 @@ export async function getAuthSession(
 	{ refreshCookie } = { refreshCookie: true },
 ) {
 	const token = getCookie(SESSION_COOKIE_NAME);
-	if (!token) return { session: null, user: null };
+
+	if (!token) {
+		return { session: null, user: null };
+	}
 
 	const authenticated = refreshCookie
 		? await auth.touchSession(token)
@@ -218,7 +242,11 @@ async function createGuestUser(): Promise<User> {
 			updated_at: now,
 		})
 		.returning();
-	if (!created) throw new Error("Guest user creation failed.");
+
+	if (!created) {
+		throw new Error("Guest user creation failed.");
+	}
+
 	return created;
 }
 
@@ -231,7 +259,11 @@ async function upgradeGuestIdentity(
 	const guest = await db.query.user.findFirst({
 		where: and(eq(userTable.id, userId), eq(userTable.is_guest, true)),
 	});
-	if (!guest) return null;
+
+	if (!guest) {
+		return null;
+	}
+
 	const [updated] = await db
 		.update(userTable)
 		.set({

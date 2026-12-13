@@ -199,18 +199,25 @@ export async function triggerRecordingNotifications(
 			? bookmarks
 			: bookmarks.filter((bookmark) => Number(bookmark.priority) <= 1);
 
-		if (!filteredBookmarks.length) continue;
+		if (!filteredBookmarks.length) {
+			continue;
+		}
 
 		const eligibleRecordings = newRecordings.filter((recording) => {
 			const bookmark = filteredBookmarks.find((b) => b.slug === recording.slug);
-			if (!bookmark) return false;
+
+			if (!bookmark) {
+				return false;
+			}
 
 			const attended = Number(bookmark.attended) === 1;
 			const watched = bookmark.watch_status === "watched";
 			return !attended && !watched;
 		});
 
-		if (!eligibleRecordings.length) continue;
+		if (!eligibleRecordings.length) {
+			continue;
+		}
 
 		const notification =
 			eligibleRecordings.length === 1

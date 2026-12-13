@@ -10,7 +10,11 @@ export function getConferences(): ConferenceConfig[] {
 
 export function getConferenceConfig(id: string): ConferenceConfig {
 	const config = Object.hasOwn(conferences, id) ? conferences[id] : undefined;
-	if (!config) throw new Error(`Unknown conference: ${id}`);
+
+	if (!config) {
+		throw new Error(`Unknown conference: ${id}`);
+	}
+
 	validateConferenceConfig(config);
 	return config;
 }

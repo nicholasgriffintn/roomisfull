@@ -1,5 +1,8 @@
 export function csvEscape(value: unknown): string {
-	if (value === null || value === undefined) return "";
+	if (value === null || value === undefined) {
+		return "";
+	}
+
 	const str = String(value);
 	if (/[\r\n",]/.test(str)) {
 		return `"${str.replaceAll('"', '""')}"`;
@@ -26,13 +29,20 @@ export function parseBookmarkImportCsv(csv: string): ImportRow[] {
 	for (const line of lines) {
 		const rawParts = line.split(",").map((p) => p.trim());
 		const parts = rawParts.filter(Boolean);
-		if (parts.length === 0) continue;
+
+		if (parts.length === 0) {
+			continue;
+		}
 
 		if (!headerIndex && /\btype\b/i.test(line) && /\bid\b/i.test(line)) {
 			headerIndex = {};
 			for (const [idx, col] of rawParts.entries()) {
 				const normalized = col.toLowerCase();
-				if (!normalized) continue;
+
+				if (!normalized) {
+					continue;
+				}
+
 				headerIndex[normalized] = idx;
 			}
 			continue;
@@ -44,9 +54,16 @@ export function parseBookmarkImportCsv(csv: string): ImportRow[] {
 		}
 
 		const getCol = (name: string) => {
-			if (!headerIndex) return undefined;
+			if (!headerIndex) {
+				return undefined;
+			}
+
 			const idx = headerIndex[name];
-			if (typeof idx !== "number") return undefined;
+
+			if (typeof idx !== "number") {
+				return undefined;
+			}
+
 			return rawParts[idx];
 		};
 
@@ -56,7 +73,9 @@ export function parseBookmarkImportCsv(csv: string): ImportRow[] {
 		const priorityNum = priorityRaw ? Number(priorityRaw) : null;
 		const priority = Number.isFinite(priorityNum) ? priorityNum : null;
 
-		if (!id) continue;
+		if (!id) {
+			continue;
+		}
 
 		if (type === "event" || type === "track") {
 			rows.push({ type, id, priority });

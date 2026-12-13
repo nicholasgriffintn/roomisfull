@@ -7,8 +7,11 @@ export function validateConferenceConfig(config: ConferenceConfig): void {
 	) {
 		throw new Error("Conference identifiers must be lowercase slugs");
 	}
-	if (!config.years.includes(config.defaultYear))
+
+	if (!config.years.includes(config.defaultYear)) {
 		throw new Error("Default year must be available");
+	}
+
 	new Intl.DateTimeFormat("en", { timeZone: config.timeZone });
 	for (const url of [
 		config.appUrl,
@@ -18,27 +21,38 @@ export function validateConferenceConfig(config: ConferenceConfig): void {
 		...(config.aliases ?? []),
 	]) {
 		const parsed = new URL(url);
-		if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+
+		if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
 			throw new Error("Conference URLs must use HTTPS without credentials");
+		}
 	}
 	for (const origin of [
 		config.appUrl,
 		config.dataUrl,
 		...(config.aliases ?? []),
 	]) {
-		if (new URL(origin).origin !== origin)
+		if (new URL(origin).origin !== origin) {
 			throw new Error(
 				"App and data URLs must be origins without trailing slashes",
 			);
+		}
 	}
-	if (config.schedule.provider === "fosdem" && config.id !== "fosdem")
+
+	if (config.schedule.provider === "fosdem" && config.id !== "fosdem") {
 		throw new Error("The FOSDEM provider is reserved for FOSDEM");
+	}
+
 	const dates = config.editions[config.defaultYear]?.dates;
-	if (!dates?.length)
+
+	if (!dates?.length) {
 		throw new Error("Configure dates for the default edition");
+	}
+
 	for (const edition of Object.values(config.editions)) {
-		if (new Set(edition.dates).size !== edition.dates.length)
+		if (new Set(edition.dates).size !== edition.dates.length) {
 			throw new Error("Conference dates must be unique");
+		}
+
 		if (
 			edition.dates.some(
 				(date, index) =>

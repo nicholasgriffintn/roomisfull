@@ -32,7 +32,10 @@ export function TypesList({ types, tracks }: TypesListProps) {
 	const typeKeys = Object.keys(types);
 
 	const getSingleTrackForType = (typeId: string): Track | undefined => {
-		if (!tracks) return undefined;
+		if (!tracks) {
+			return undefined;
+		}
+
 		const tracksForType = Object.values(tracks).filter(
 			(track) => track.type === typeId,
 		);

@@ -8,7 +8,10 @@ const CACHE_TTL_SECONDS = 60;
 const cache = CacheManager.getInstance();
 
 export async function getRoomStatusResponse() {
-	if (!constants.ROOMS_API) return Response.json([]);
+	if (!constants.ROOMS_API) {
+		return Response.json([]);
+	}
+
 	try {
 		const cached = await cache.get(CacheKeys.roomStatus());
 		if (cached) {

@@ -23,7 +23,9 @@ export function NotificationPreferencesContent() {
 
 	const handleUpdate = useCallback(
 		async (updates: NotificationPreferenceUpdate) => {
-			if (!preferences) return;
+			if (!preferences) {
+				return;
+			}
 
 			try {
 				await update(updates);

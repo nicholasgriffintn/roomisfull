@@ -61,7 +61,9 @@ export function useBookmarks({
 	} = useQuery({
 		queryKey: serverQueryKey,
 		queryFn: async () => {
-			if (!userId) return [];
+			if (!userId) {
+				return [];
+			}
 
 			const data = await getBookmarksFromServer({
 				data: { year, status: "favourited" },
@@ -127,15 +129,29 @@ export function useBookmarks({
 	const lastServerFetchAtRef = useRef<number | null>(null);
 
 	useEffect(() => {
-		if (!serverFetchedAfterMount) return;
+		if (!serverFetchedAfterMount) {
+			return;
+		}
+
 		lastServerFetchAtRef.current = serverUpdatedAt;
 	}, [serverFetchedAfterMount, serverUpdatedAt]);
 
 	useEffect(() => {
-		if (localOnly) return;
-		if (!userId) return;
-		if (!serverBookmarks || !localBookmarks) return;
-		if (reconciliationPromiseRef.current) return;
+		if (localOnly) {
+			return;
+		}
+
+		if (!userId) {
+			return;
+		}
+
+		if (!serverBookmarks || !localBookmarks) {
+			return;
+		}
+
+		if (reconciliationPromiseRef.current) {
+			return;
+		}
 
 		const serverIds = serverBookmarks
 			.map((b) => b.id)
@@ -157,7 +173,9 @@ export function useBookmarks({
 		const serverChanged = serverIds !== prevServerIds;
 		const localChanged = localIds !== prevLocalIds;
 
-		if (!serverChanged && !localChanged) return;
+		if (!serverChanged && !localChanged) {
+			return;
+		}
 
 		serverBookmarksRef.current = serverBookmarks;
 		localBookmarksRef.current = localBookmarks;
@@ -178,7 +196,9 @@ export function useBookmarks({
 				const updates: Array<() => Promise<any>> = [];
 
 				for (const serverBookmark of serverBookmarks) {
-					if (cancelled) break;
+					if (cancelled) {
+						break;
+					}
 
 					const existingLocal = localBySlug.get(serverBookmark.slug);
 
@@ -224,8 +244,14 @@ export function useBookmarks({
 				}
 
 				for (const localBookmark of localBookmarks) {
-					if (cancelled) break;
-					if (!serverFetchedAfterMount) continue;
+					if (cancelled) {
+						break;
+					}
+
+					if (!serverFetchedAfterMount) {
+						continue;
+					}
+
 					const lastServerFetchAt = lastServerFetchAtRef.current;
 					const localTimestamp =
 						localBookmark.updated_at ?? localBookmark.created_at;
@@ -236,8 +262,14 @@ export function useBookmarks({
 					if (localUpdatedAt > lastServerFetchAt) {
 						continue;
 					}
-					if (!localBookmark.serverId) continue;
-					if (serverBySlug.has(localBookmark.slug)) continue;
+
+					if (!localBookmark.serverId) {
+						continue;
+					}
+
+					if (serverBySlug.has(localBookmark.slug)) {
+						continue;
+					}
 
 					updates.push(async () => {
 						await removeLocalBookmark(localBookmark.id, true);

@@ -390,7 +390,10 @@ function identity(
 }
 
 function parseUpgradeUserId(value: string | undefined): number | undefined {
-	if (value === undefined) return undefined;
+	if (value === undefined) {
+		return undefined;
+	}
+
 	const userId = Number(value);
 	return Number.isSafeInteger(userId) && userId > 0 ? userId : undefined;
 }

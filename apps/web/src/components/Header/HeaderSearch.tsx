@@ -27,7 +27,10 @@ export function HeaderSearch({ year }: HeaderSearchProps) {
 	);
 
 	useEffect(() => {
-		if (!isMobileOpen) return;
+		if (!isMobileOpen) {
+			return;
+		}
+
 		const id = window.setTimeout(() => {
 			searchInputRef.current?.focus();
 			searchInputRef.current?.select();
@@ -37,7 +40,10 @@ export function HeaderSearch({ year }: HeaderSearchProps) {
 
 	useEffect(() => {
 		const handlePointerDown = (event: PointerEvent) => {
-			if (!isMobileOpen) return;
+			if (!isMobileOpen) {
+				return;
+			}
+
 			if (
 				containerRef.current &&
 				!containerRef.current.contains(event.target as Node)
@@ -54,8 +60,14 @@ export function HeaderSearch({ year }: HeaderSearchProps) {
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (!isMobileOpen) return;
-			if (event.key !== "Escape") return;
+			if (!isMobileOpen) {
+				return;
+			}
+
+			if (event.key !== "Escape") {
+				return;
+			}
+
 			event.preventDefault();
 			setIsMobileOpen(false);
 			setResetKey((k) => k + 1);

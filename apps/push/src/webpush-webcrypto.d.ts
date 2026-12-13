@@ -7,7 +7,6 @@ declare module 'webpush-webcrypto' {
         };
     }
 
-    // biome-ignore lint/complexity/noStaticOnlyClass: I don't care
     export class ApplicationServerKeys {
         static generate(options?: { 
             publicKey?: Uint8Array;

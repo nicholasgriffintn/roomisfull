@@ -14,12 +14,16 @@ export function validateYear(year: unknown): number {
 export function buildIdToSlugMaps(scheduleData: Conference) {
 	const eventIdToSlug = new Map<string, string>();
 	for (const [slug, event] of Object.entries(scheduleData.events ?? {})) {
-		if (event?.id) eventIdToSlug.set(String(event.id), slug);
+		if (event?.id) {
+			eventIdToSlug.set(String(event.id), slug);
+		}
 	}
 
 	const trackIdToSlug = new Map<string, string>();
 	for (const [slug, track] of Object.entries(scheduleData.tracks ?? {})) {
-		if (track?.id) trackIdToSlug.set(String(track.id), slug);
+		if (track?.id) {
+			trackIdToSlug.set(String(track.id), slug);
+		}
 	}
 
 	return { eventIdToSlug, trackIdToSlug };

@@ -74,7 +74,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 	const [portalTarget, setPortalTarget] = useState<PortalTarget>(null);
 
 	useEffect(() => {
-		if (!isClient) return;
+		if (!isClient) {
+			return;
+		}
+
 		const state = getPlayerState();
 		if (state.eventSlug && state.streamUrl) {
 			if (state.isMinimized && state.isPlaying) {
@@ -164,7 +167,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video || !currentEvent) return;
+
+		if (!video || !currentEvent) {
+			return;
+		}
 
 		const state = getPlayerState();
 		if (state.currentTime > 0 && state.eventSlug === currentEvent.id) {
@@ -229,7 +235,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 	]);
 
 	useEffect(() => {
-		if (!currentEvent || !isPlaying || portalTarget !== "floating") return;
+		if (!currentEvent || !isPlaying || portalTarget !== "floating") {
+			return;
+		}
 
 		const interval = setInterval(() => {
 			const video = videoRef.current;
@@ -264,7 +272,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video) return;
+
+		if (!video) {
+			return;
+		}
 
 		const handleTimeUpdate = () => {
 			setCurrentTimeState(video.currentTime);
@@ -356,9 +367,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	useEffect(() => {
-		if (!pendingPlayRef.current || !currentEvent || !streamUrl) return;
+		if (!pendingPlayRef.current || !currentEvent || !streamUrl) {
+			return;
+		}
+
 		const video = videoRef.current;
-		if (!video) return;
+
+		if (!video) {
+			return;
+		}
 
 		const playPromise = video.play();
 		if (playPromise?.catch) {

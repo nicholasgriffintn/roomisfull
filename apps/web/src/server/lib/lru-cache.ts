@@ -15,7 +15,10 @@ export class LRUCache {
 
 	get(key: string): InMemoryCacheEntry | null {
 		const entry = this.cache.get(key);
-		if (!entry) return null;
+
+		if (!entry) {
+			return null;
+		}
 
 		if (Date.now() > entry.expiresAt) {
 			this.cache.delete(key);
@@ -31,7 +34,10 @@ export class LRUCache {
 		key: string,
 	): { entry: InMemoryCacheEntry; isStale: boolean } | null {
 		const entry = this.cache.get(key);
-		if (!entry) return null;
+
+		if (!entry) {
+			return null;
+		}
 
 		const now = Date.now();
 

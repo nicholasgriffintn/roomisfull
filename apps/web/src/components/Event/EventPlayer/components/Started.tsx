@@ -29,7 +29,10 @@ export function EventPlayerStarted({
 		event.links?.filter((link) => link.type?.startsWith("video/")) || [];
 
 	const hlsStreamUrl = useMemo(() => {
-		if (!eventIsLive) return null;
+		if (!eventIsLive) {
+			return null;
+		}
+
 		return (
 			event.streams?.find(
 				(stream) => stream.type === "application/vnd.apple.mpegurl",
@@ -39,7 +42,10 @@ export function EventPlayerStarted({
 
 	useEffect(() => {
 		const video = videoRef.current;
-		if (!video) return;
+
+		if (!video) {
+			return;
+		}
 
 		if (!isPlaying || !eventIsLive || !hlsStreamUrl) {
 			if (hlsRef.current) {
@@ -52,9 +58,16 @@ export function EventPlayerStarted({
 		let cancelled = false;
 		(async () => {
 			const mod = await import("hls.js");
-			if (cancelled) return;
+
+			if (cancelled) {
+				return;
+			}
+
 			const Hls = mod.default;
-			if (!Hls.isSupported()) return;
+
+			if (!Hls.isSupported()) {
+				return;
+			}
 
 			const hls = new Hls();
 			hlsRef.current = hls;

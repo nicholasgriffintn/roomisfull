@@ -17,7 +17,7 @@ export const fosdem: ConferenceConfig = {
 	editions: { "2027": { dates: ["2027-01-30", "2027-01-31"] } },
 	schedule: {
 		provider: "fosdem",
-		url: "https://fosdem.org/${YEAR}/schedule/xml",
+		url: "https://fosdem.org/${YEAR}/pretalx/schedule.json",
 	},
 	map: {
 		image: "/fosdem/images/map.png",

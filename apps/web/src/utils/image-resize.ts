@@ -12,8 +12,13 @@ export function getResizedImageUrl({
 }): string {
 	const params = new URLSearchParams();
 
-	if (width) params.append("width", width.toString());
-	if (height) params.append("height", height.toString());
+	if (width) {
+		params.append("width", width.toString());
+	}
+
+	if (height) {
+		params.append("height", height.toString());
+	}
 
 	const encodedImagePath = encodeURIComponent(imagePath);
 

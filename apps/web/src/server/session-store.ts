@@ -83,7 +83,11 @@ export function createFosdemSessionStore(
 		},
 		async deleteByUserId(userId) {
 			const id = Number(userId);
-			if (!Number.isSafeInteger(id)) return;
+
+			if (!Number.isSafeInteger(id)) {
+				return;
+			}
+
 			await db.delete(sessionTable).where(eq(sessionTable.user_id, id));
 		},
 	};

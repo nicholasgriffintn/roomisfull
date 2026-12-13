@@ -51,9 +51,18 @@ function SpeakerListClient({
 	const parentRef = useRef<HTMLDivElement>(null);
 	const { width } = useWindowSize();
 	const columnCount = useMemo(() => {
-		if (width >= 1280) return 4;
-		if (width >= 1024) return 3;
-		if (width >= 640) return 2;
+		if (width >= 1280) {
+			return 4;
+		}
+
+		if (width >= 1024) {
+			return 3;
+		}
+
+		if (width >= 640) {
+			return 2;
+		}
+
 		return 1;
 	}, [width]);
 

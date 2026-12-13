@@ -54,12 +54,18 @@ export function sortTracksWithFavorites(favorites: Record<string, boolean>) {
 export function sortRooms(a: RoomData, b: RoomData): number {
 	const aOnline = a.name.toLowerCase().includes("online");
 	const bOnline = b.name.toLowerCase().includes("online");
-	if (aOnline !== bOnline) return aOnline ? 1 : -1;
+
+	if (aOnline !== bOnline) {
+		return aOnline ? 1 : -1;
+	}
 
 	const buildingA = a.buildingId || a.building?.id || "";
 	const buildingB = b.buildingId || b.building?.id || "";
 	const buildingCompare = buildingA.localeCompare(buildingB);
-	if (buildingCompare !== 0) return buildingCompare;
+
+	if (buildingCompare !== 0) {
+		return buildingCompare;
+	}
 
 	return a.name.localeCompare(b.name);
 }

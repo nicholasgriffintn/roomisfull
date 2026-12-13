@@ -180,41 +180,9 @@ export interface TrackInfo {
 	eventCount: number;
 }
 
-export type MutableTypeInfo = Omit<TypeInfo, "rooms" | "buildings"> & {
-	rooms: Set<string>;
-	buildings: Set<string>;
-};
-
-export type MutableDayInfo = Omit<DayInfo, "rooms" | "buildings" | "tracks"> & {
-	rooms: Set<string>;
-	buildings: Set<string>;
-	tracks: Set<string>;
-};
-
-export type MutableBuildingStats = BuildingStats & {
-	rooms: Set<string>;
-	tracks: Set<string>;
-};
-
-export type MutableBuildDataResult = Omit<
-	BuildDataResult,
-	"types" | "days" | "buildings"
-> & {
-	types: Record<string, MutableTypeInfo>;
-	days: Record<string, MutableDayInfo>;
-	buildings: Record<string, MutableBuildingStats>;
-};
-
-export type RoomEvent = {
-	_attributes: {
-		guid: string;
-		id: string;
-	};
-};
-
 export type Room = {
 	_attributes: { name: string; slug: string };
-	event: RoomEvent | RoomEvent[];
+	event: XmlEvent | XmlEvent[];
 };
 
 export type Day = {

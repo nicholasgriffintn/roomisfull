@@ -53,7 +53,9 @@ describe("useWindowSize", () => {
     expect(result.current.height).toBe(200);
 
     act(() => {
-      if (rafCallback) rafCallback(0);
+      if (rafCallback) {
+        rafCallback(0);
+      }
     });
 
     expect(result.current.width).toBe(1024);
@@ -64,7 +66,9 @@ describe("useWindowSize", () => {
     const { result } = renderHook(() => useWindowSize(0, 0));
 
     act(() => {
-      if (rafCallback) rafCallback(0);
+      if (rafCallback) {
+        rafCallback(0);
+      }
     });
 
     expect(result.current.width).toBe(1024);
@@ -85,7 +89,9 @@ describe("useWindowSize", () => {
     });
 
     act(() => {
-      if (rafCallback) rafCallback(0);
+      if (rafCallback) {
+        rafCallback(0);
+      }
     });
 
     expect(result.current.width).toBe(800);

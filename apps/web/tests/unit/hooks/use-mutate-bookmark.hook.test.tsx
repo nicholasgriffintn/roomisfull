@@ -37,13 +37,21 @@ vi.mock("~/lib/localStorage", () => {
 		}),
 		removeLocalBookmark: vi.fn(async (id: string) => {
 			const index = localBookmarksStore.findIndex((bookmark) => bookmark.id === id);
-			if (index === -1) return false;
+
+			if (index === -1) {
+				return false;
+			}
+
 			localBookmarksStore.splice(index, 1);
 			return true;
 		}),
 		updateLocalBookmark: vi.fn(async (id: string, updates: Record<string, unknown>) => {
 			const target = localBookmarksStore.find((bookmark) => bookmark.id === id);
-			if (!target) return null;
+
+			if (!target) {
+				return null;
+			}
+
 			Object.assign(target, updates);
 			target.updated_at = new Date().toISOString();
 			return target;

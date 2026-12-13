@@ -45,7 +45,9 @@ export function MobileNav({
 	const firstLinkRef = useRef<HTMLAnchorElement | null>(null);
 
 	useEffect(() => {
-		if (!isOpen) return;
+		if (!isOpen) {
+			return;
+		}
 
 		firstLinkRef.current?.focus();
 
@@ -66,7 +68,11 @@ export function MobileNav({
 
 	useEffect(() => {
 		const el = containerRef.current;
-		if (!el) return;
+
+		if (!el) {
+			return;
+		}
+
 		if (isOpen) {
 			el.removeAttribute("inert");
 			return;
