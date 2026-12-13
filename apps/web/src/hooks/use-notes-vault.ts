@@ -26,6 +26,34 @@ const SERVER_VAULT_QUERY_KEY = ["notes-vault-server"] as const;
 let autoEnableAttempted = false;
 let sharedRecoveryCode: string | null = null;
 
+const RECOVERY_NOTICE_KEY = "notes-recovery-code-notice";
+
+function readRecoveryNotice(): string | null {
+	try {
+		return sharedRecoveryCode ?? sessionStorage.getItem(RECOVERY_NOTICE_KEY);
+	} catch {
+		return sharedRecoveryCode;
+	}
+}
+
+function writeRecoveryNotice(code: string): void {
+	sharedRecoveryCode = code;
+	try {
+		sessionStorage.setItem(RECOVERY_NOTICE_KEY, code);
+	} catch {
+		// sessionStorage unavailable; in-memory notice still shows this session
+	}
+}
+
+function clearRecoveryNotice(): void {
+	sharedRecoveryCode = null;
+	try {
+		sessionStorage.removeItem(RECOVERY_NOTICE_KEY);
+	} catch {
+		// ignore
+	}
+}
+
 export function useNotesVault(options: { autoEnable?: boolean } = {}) {
 	const { autoEnable = false } = options;
 	const queryClient = useQueryClient();
@@ -71,12 +99,13 @@ export function useNotesVault(options: { autoEnable?: boolean } = {}) {
 	}
 
 	const [recoveryCode, setRecoveryCode] = useState<string | null>(
-		sharedRecoveryCode,
+		readRecoveryNotice,
 	);
 
 	useEffect(() => {
-		if (sharedRecoveryCode && status !== "loading") {
-			setRecoveryCode(sharedRecoveryCode);
+		const notice = readRecoveryNotice();
+		if (notice && status !== "loading") {
+			setRecoveryCode(notice);
 		}
 	}, [status]);
 
@@ -94,7 +123,7 @@ export function useNotesVault(options: { autoEnable?: boolean } = {}) {
 				if (!response.success) {
 					throw new Error(response.error);
 				}
-				sharedRecoveryCode = created.recoveryCode;
+				writeRecoveryNotice(created.recoveryCode);
 				setRecoveryCode(created.recoveryCode);
 				await refresh();
 			} catch {
@@ -104,7 +133,7 @@ export function useNotesVault(options: { autoEnable?: boolean } = {}) {
 	}, [autoEnable, status, setVaultOnServer, refresh]);
 
 	const dismissRecoveryCode = useCallback(() => {
-		sharedRecoveryCode = null;
+		clearRecoveryNotice();
 		setRecoveryCode(null);
 	}, []);
 
