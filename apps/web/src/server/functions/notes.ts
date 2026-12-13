@@ -54,6 +54,67 @@ export const createNote = createServerFn({
 		}
 	});
 
+export const createNoteFromForm = createServerFn({
+	method: "POST",
+})
+	.validator((data: FormData) => {
+		if (!(data instanceof FormData)) {
+			throw new Error("Invalid! FormData is required");
+		}
+
+		const year = data.get("year");
+		const eventId = data.get("eventId");
+		const note = data.get("note")?.toString();
+		const time = data.get("time");
+		const returnTo = data.get("returnTo");
+
+		if (!year || !eventId || !note?.trim()) {
+			throw new Error("Invalid request");
+		}
+
+		const parsedTime = time !== null && time !== "" ? Number(time) : undefined;
+
+		return {
+			year: Number(year),
+			eventId: eventId.toString(),
+			note,
+			time:
+				parsedTime !== undefined && !Number.isNaN(parsedTime)
+					? parsedTime
+					: undefined,
+			returnTo: returnTo?.toString(),
+		};
+	})
+	.handler(async (ctx): Promise<Response> => {
+		const { year, eventId, note, time, returnTo } = ctx.data;
+		const user = await getAuthUser();
+
+		if (!user) {
+			return new Response(null, {
+				status: 303,
+				headers: {
+					Location: "/signin",
+				},
+			});
+		}
+
+		try {
+			await createNoteRepo(user.id, Number(year), eventId, note, time);
+		} catch (error) {
+			console.error(error);
+		}
+
+		return new Response(null, {
+			status: 303,
+			headers: {
+				Location:
+					returnTo?.startsWith("/") && !returnTo.startsWith("//")
+						? returnTo
+						: "/",
+			},
+		});
+	});
+
 export const updateNote = createServerFn({
 	method: "POST",
 })
