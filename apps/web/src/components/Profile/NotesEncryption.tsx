@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useState } from "react";
-import { KeyRound, Lock, QrCode } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -119,8 +118,7 @@ export function NotesEncryption() {
 
 			{recoveryCode && !pendingSetup && (
 				<div className="space-y-2 rounded-lg border p-4">
-					<p className="flex items-center gap-2 text-sm font-medium">
-						<Lock className="h-4 w-4" />
+					<p className="text-sm font-medium">
 						Notes are encrypted. Save your recovery code:
 					</p>
 					<p className="font-mono text-base break-all select-all">
@@ -177,7 +175,6 @@ export function NotesEncryption() {
 				</div>
 			) : status === "off" ? (
 				<Button onClick={startSetup} disabled={busy === "enable"}>
-					<KeyRound className="h-4 w-4 mr-2" />
 					{busy === "enable" ? "Turning on..." : "Turn on"}
 				</Button>
 			) : status === "locked" || status === "mismatch" ? (
@@ -277,7 +274,6 @@ export function NotesEncryption() {
 							onClick={showTransfer}
 							disabled={busy === "transfer"}
 						>
-							<QrCode className="h-4 w-4 mr-2" />
 							{transferPayload
 								? "Hide transfer code"
 								: "Transfer to another device"}
@@ -287,7 +283,6 @@ export function NotesEncryption() {
 							onClick={startRecoveryCodeRotation}
 							disabled={busy === "rotate"}
 						>
-							<KeyRound className="h-4 w-4 mr-2" />
 							{status === "active"
 								? "Create a new recovery code"
 								: "Create a recovery code"}
@@ -329,7 +324,7 @@ export function NotesEncryption() {
 						</Button>
 					</div>
 
-					<div className="space-y-2 border-t pt-4">
+					<div className="space-y-2">
 						{resetArmed ? (
 							<>
 								<p className="text-sm text-muted-foreground">
@@ -350,7 +345,7 @@ export function NotesEncryption() {
 						) : (
 							<Button
 								variant="outline"
-								className="text-destructive border-destructive/40 hover:text-destructive"
+								className="text-destructive border-destructive/60 hover:text-destructive hover:bg-destructive/10"
 								onClick={() => setResetArmed(true)}
 							>
 								Reset encryption key...

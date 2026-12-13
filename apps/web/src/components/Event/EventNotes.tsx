@@ -219,8 +219,7 @@ export function EventNotes({
 				)}
 				{recoveryCode && (
 					<div className="mb-3 space-y-2 rounded-lg border p-3">
-						<p className="flex items-center gap-2 text-sm font-medium">
-							<Lock className="h-4 w-4 shrink-0" />
+						<p className="text-sm font-medium">
 							Encrypted — save your recovery code:
 						</p>
 						<p className="font-mono text-sm break-all select-all">
