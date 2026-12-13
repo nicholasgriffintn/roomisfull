@@ -2,8 +2,11 @@
 
 import { useEffect, useRef } from "react";
 
+import { isWebUrl } from "@roomisfull/conference/utils/guards";
+
 import { FeaturedConferenceImage } from "~/components/shared/FeaturedConferenceImage";
 import { Icons } from "~/components/shared/Icons";
+import { ScheduleImage } from "~/components/shared/ScheduleImage";
 import { NoJsVideoFallback } from "~/components/VideoPlayer/NoJsVideoFallback";
 import { usePlayer } from "~/contexts/PlayerContext";
 import { useIsClient } from "~/hooks/use-is-client";
@@ -90,6 +93,11 @@ export function EventPlayer({
 			null)
 		: (videoRecordings[0]?.href ?? null);
 
+	const playerImageUrl =
+		isWebUrl(event.logoUrl) && new URL(event.logoUrl).protocol === "https:"
+			? event.logoUrl
+			: undefined;
+
 	const subtitleTrack = event.links?.find((link) => link.href.endsWith(".vtt"));
 	const proxiedSubtitleUrl = subtitleTrack
 		? `/api/proxy/subtitles?url=${encodeURIComponent(subtitleTrack.href)}`
@@ -136,12 +144,21 @@ export function EventPlayer({
 	return (
 		<div className="relative w-full aspect-video group">
 			{!isThisEventPlaying && (
-				<FeaturedConferenceImage
-					type={event.type as TypeIds}
-					size="full"
-					className="w-full h-full absolute top-0 left-0 z-0 object-cover"
-					displayCaption={false}
-				/>
+				<>
+					<FeaturedConferenceImage
+						type={event.type as TypeIds}
+						size="full"
+						className="w-full h-full absolute top-0 left-0 z-0 object-cover"
+						displayCaption={false}
+					/>
+					{playerImageUrl && (
+						<ScheduleImage
+							url={playerImageUrl}
+							size={1920}
+							className="absolute inset-0 z-0 aspect-video h-full w-full bg-black object-contain"
+						/>
+					)}
+				</>
 			)}
 
 			{hasPlayableMedia && !isThisEventFloating && (
@@ -201,7 +218,9 @@ export function EventPlayer({
 							{streamUrl ? (
 								<NoJsVideoFallback
 									openUrl={streamUrl}
-									backgroundImageUrl="/brand/placeholder.svg"
+									backgroundImageUrl={
+										playerImageUrl ?? "/brand/placeholder.svg"
+									}
 									subtitleUrl={proxiedSubtitleUrl}
 									sources={[
 										...(eventIsLive

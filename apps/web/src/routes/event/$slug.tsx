@@ -1,4 +1,3 @@
-import { EventTitle } from "~/components/Event/EventTitle";
 import { EventActions } from "~/components/Event/EventActions";
 import {
 	getEventHeaderMetadata,
@@ -210,7 +209,11 @@ function EventPage() {
 	return (
 		<PageShell maxWidth="none">
 			<PageHeader
-				heading={<EventTitle event={schedule.event} />}
+				heading={
+					<span className="[overflow-wrap:anywhere]">
+						{schedule.event.title}
+					</span>
+				}
 				year={year}
 				breadcrumbs={[
 					{ title: schedule.type?.name, href: `/type/${schedule.type?.id}` },
