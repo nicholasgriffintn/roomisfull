@@ -32,7 +32,7 @@ export function TypesList({ types, tracks }: TypesListProps) {
 	const typeKeys = Object.keys(types);
 
 	const getSingleTrackForType = (typeId: string): Track | undefined => {
-		if (!tracks) {
+		if (!tracks || typeId === "lightningtalk") {
 			return undefined;
 		}
 

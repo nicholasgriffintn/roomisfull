@@ -1,4 +1,19 @@
-import type { DayGroupedData, Event, Track } from "~/types/conference";
+import { getTrackRooms } from "./tracks";
+import type { Event, Track } from "~/types/conference";
+
+export function resolveListDay(
+	days: { id: string }[],
+	itemsByDay: Record<string, unknown[]>,
+	requestedDay?: string,
+): string {
+	if (requestedDay && itemsByDay[requestedDay]?.length) {
+		return String(requestedDay);
+	}
+
+	const firstAvailableDay = days.find((day) => itemsByDay[day.id]?.length);
+
+	return String(firstAvailableDay?.id ?? days[0]?.id ?? "");
+}
 
 /**
  * Generic function to group items by day
@@ -6,8 +21,8 @@ import type { DayGroupedData, Event, Track } from "~/types/conference";
 export function groupByDay<T>(
 	items: T[],
 	getDayFn: (item: T) => string | number | string[] | number[],
-): DayGroupedData {
-	return items.reduce((acc: DayGroupedData, item) => {
+): Record<string, T[]> {
+	return items.reduce<Record<string, T[]>>((acc, item) => {
 		const dayValue = getDayFn(item);
 		const days = Array.isArray(dayValue) ? dayValue : [String(dayValue)];
 
@@ -25,13 +40,27 @@ export function groupByDay<T>(
 /**
  * Helper function to group events by day
  */
-export function groupEventsByDay(events: Event[]): DayGroupedData {
+export function groupEventsByDay(events: Event[]) {
 	return groupByDay(events, (event) => event.day);
 }
 
 /**
  * Helper function to group tracks by day
  */
-export function groupTracksByDay(tracks: Track[]): DayGroupedData {
-	return groupByDay(tracks, (track) => track.day);
+export function groupTracksByDay(tracks: Track[]) {
+	const grouped = groupByDay(tracks, (track) => track.day);
+
+	for (const [day, items] of Object.entries(grouped)) {
+		grouped[day] = items.map((track) => {
+			if (!track.roomsByDay) {
+				return track;
+			}
+
+			const rooms = getTrackRooms(track, day);
+
+			return { ...track, roomsByDay: { [day]: rooms } };
+		});
+	}
+
+	return grouped;
 }

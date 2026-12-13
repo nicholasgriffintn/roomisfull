@@ -18,13 +18,13 @@ export function DaySwitcher({ days, dayId, dataSplitByDay }: DaySwitcherProps) {
 		<>
 			{days.map((dayItem) => {
 				const hasEvents = (dataSplitByDay[dayItem.id]?.length ?? 0) > 0;
-				const isActive = dayId === dayItem.id;
+				const isActive = String(dayId) === String(dayItem.id);
 
 				return (
 					<Link
 						key={dayItem.id}
 						to="."
-						search={(prev) => ({ ...prev, day: dayItem.id })}
+						search={(prev) => ({ ...prev, day: String(dayItem.id) })}
 						disabled={!hasEvents}
 						className={cn(
 							baseClass,

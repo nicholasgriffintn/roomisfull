@@ -125,7 +125,6 @@ export function MobileNav({
 								search={preserveYearSearch}
 								className="flex items-center gap-2 logo-link shrink-0"
 							>
-								<Icons.logo className="h-7 w-7" width="28" height="28" />
 								<span className="font-bold leading-none">{title}</span>
 							</Link>
 						</div>

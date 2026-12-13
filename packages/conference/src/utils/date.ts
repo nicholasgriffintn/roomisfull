@@ -41,3 +41,12 @@ export function dateTimeInZone(
 	}
 	throw new Error(`Invalid local conference time: ${date} ${time} ${timeZone}`);
 }
+
+export function parseEventDuration(duration: string) {
+	const [hours, minutes] = duration.split(":").map(Number);
+	return (hours * 60 + minutes) * 60 * 1000;
+}
+
+export function isInSession(start: number, duration: string, now: number) {
+	return now >= start && now < start + parseEventDuration(duration);
+}

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { getAllData } from "~/server/functions/schedule";
 import { PageHeader } from "~/components/shared/PageHeader";
+import { EventList } from "~/components/Event/EventList";
 import { TrackList } from "~/components/Track/TrackList";
 import type { Conference, Track } from "~/types/conference";
 import { constants } from "~/constants";
@@ -47,11 +48,23 @@ export const Route = createFileRoute("/type/$slug")({
 			(track): track is Track => isTrack(track) && track.type === params.slug,
 		);
 
+		const talks =
+			params.slug === "lightningtalk"
+				? Object.values(data.events).filter(
+						(event) => event.type === params.slug,
+					)
+				: [];
+
 		const serverBookmarks = await getBookmarks({
 			data: { year, status: "favourited" },
 		});
 
-		return { schedule: { days, type, trackData }, year, day, serverBookmarks };
+		return {
+			schedule: { days, type, trackData, talks },
+			year,
+			day,
+			serverBookmarks,
+		};
 	},
 	head: ({ loaderData }) => ({
 		meta: [
@@ -108,7 +121,19 @@ function TypePage() {
 					},
 				]}
 			/>
-			{schedule.trackData?.length > 0 ? (
+			{schedule.talks.length > 0 ? (
+				<EventList
+					events={schedule.talks}
+					year={year}
+					showTrack
+					groupByDay
+					days={schedule.days}
+					day={resolvedDay}
+					user={user}
+					onCreateBookmark={onCreateBookmark}
+					serverBookmarks={serverBookmarks}
+				/>
+			) : schedule.trackData?.length > 0 ? (
 				<TrackList
 					tracks={schedule.trackData}
 					year={year}

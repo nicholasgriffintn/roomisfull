@@ -33,12 +33,13 @@ function RoomListItem({ year, room }: RoomListItemProps) {
 					className="no-underline"
 				>
 					<div className="font-semibold leading-none tracking-tight">
-						{room.name}
+						{room.displayName || room.name}
 					</div>
 				</Link>
 				<p className="text-muted-foreground">
 					Building {room.buildingId || room.building?.id} | {room.eventCount}{" "}
 					events
+					{room.capacity !== undefined && ` | ${room.capacity} seats`}
 				</p>
 			</div>
 		</div>

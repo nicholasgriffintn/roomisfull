@@ -31,6 +31,7 @@ export const constants = {
 			id: "lightningtalk",
 			name: "Lightning talks",
 		},
+		junior: { id: "junior", name: "FOSDEM Junior" },
 		other: {
 			id: "other",
 			name: "Other",

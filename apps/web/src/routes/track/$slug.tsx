@@ -1,3 +1,4 @@
+import { CalendarLinks } from "~/components/shared/CalendarLinks";
 import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -13,6 +14,8 @@ import { getBookmarks } from "~/server/functions/bookmarks";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
+import { groupEventsByDay, resolveListDay } from "~/lib/grouping";
+import { trackMetadata } from "~/lib/tracks";
 import { resolveTodayDayId } from "~/lib/dateTime";
 
 export const Route = createFileRoute("/track/$slug")({
@@ -80,7 +83,6 @@ function TrackPage() {
 	const { schedule, year, day, serverBookmarks } = Route.useLoaderData();
 	const { view, sortFavourites } = Route.useSearch();
 	const navigate = Route.useNavigate();
-	const resolvedDay = day ?? resolveTodayDayId(schedule.days);
 
 	const { user } = useAuth();
 	const { create: createBookmark } = useMutateBookmark({ year });
@@ -108,6 +110,12 @@ function TrackPage() {
 		);
 	}
 
+	const resolvedDay = resolveListDay(
+		schedule.days,
+		groupEventsByDay(schedule.eventData),
+		day ?? resolveTodayDayId(schedule.days),
+	);
+
 	return (
 		<PageShell>
 			<PageHeader
@@ -118,19 +126,10 @@ function TrackPage() {
 						? [{ title: schedule.type.name, href: `/type/${schedule.type.id}` }]
 						: []
 				}
-				metadata={[
-					{
-						text: `${schedule.track.room}`,
-						href: `/rooms/${schedule.track.room}`,
-					},
-					{
-						text: `Day ${Array.isArray(schedule.track.day) ? schedule.track.day.join(" and ") : schedule.track.day}`,
-					},
-					{
-						text: `${schedule.track.eventCount} events`,
-					},
-				]}
-			/>
+				metadata={trackMetadata(schedule.track, resolvedDay, year)}
+			>
+				<CalendarLinks url={schedule.track.calendarUrl} subscribe />
+			</PageHeader>
 			{schedule.eventData?.length > 0 ? (
 				<EventList
 					events={schedule.eventData}

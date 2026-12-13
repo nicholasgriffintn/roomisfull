@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { resolveListDay } from "~/lib/grouping";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { DaySwitcher } from "~/components/shared/DaySwitcher";
 import { SortFavouritesSwitch } from "~/components/shared/SortFavouritesSwitch";
@@ -65,16 +66,7 @@ export function ItemListContainer<T>({
 
 	if (groupByDay && days && groupItemsByDay && getDayId) {
 		const itemsSplitByDay = groupItemsByDay(items);
-		const firstDayWithItems = days.find(
-			(day) => (itemsSplitByDay[day.id]?.length ?? 0) > 0,
-		)?.id;
-
-		const dayId =
-			(currentDay && (itemsSplitByDay[currentDay]?.length ?? 0) > 0
-				? currentDay
-				: undefined) ||
-			firstDayWithItems ||
-			days[0]?.id;
+		const dayId = resolveListDay(days, itemsSplitByDay, currentDay);
 
 		return (
 			<section>
@@ -107,8 +99,7 @@ export function ItemListContainer<T>({
 							</div>
 						</div>
 					</div>
-					{typeof dayId === "string" &&
-					(itemsSplitByDay[dayId]?.length ?? 0) > 0 ? (
+					{(itemsSplitByDay[dayId]?.length ?? 0) > 0 ? (
 						<div>
 							{renderList
 								? renderList(itemsSplitByDay[dayId], { sortByFavourites })

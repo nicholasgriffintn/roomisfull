@@ -1,4 +1,12 @@
-export interface ConferenceData {
+import type {
+	ConferenceDetails,
+	RoomDetails,
+	TrackDetails,
+	SpeakerDetails,
+	EventDetails,
+} from "@roomisfull/conference/types";
+
+export interface ConferenceData extends ConferenceDetails {
 	acronym: string;
 	title: string;
 	subtitle?: string;
@@ -42,7 +50,7 @@ export interface DayData {
 	buildingCount: number;
 }
 
-export interface RoomData {
+export interface RoomData extends RoomDetails {
 	name: string;
 	slug: string;
 	buildingId?: string;
@@ -51,18 +59,18 @@ export interface RoomData {
 	trackCount: number;
 }
 
-export interface Track {
+export interface Track extends TrackDetails {
 	id: string;
 	name: string;
 	description: string;
 	room: string;
 	type: string;
-	day: number;
+	day: number | number[];
 	eventCount: number;
 	isFavourited?: boolean;
 }
 
-export interface Person {
+export interface Person extends SpeakerDetails {
 	id: string;
 	name: string;
 	slug: string;
@@ -70,7 +78,7 @@ export interface Person {
 	extended_biography?: string;
 }
 
-export interface Event {
+export interface Event extends EventDetails {
 	title: string;
 	subtitle?: string;
 	description: string;
@@ -98,6 +106,7 @@ export interface Event {
 		type: string;
 	}[];
 	day: string | number | string[] | number[];
+	track?: string;
 	trackKey: string;
 	isLive: boolean;
 	status: string;

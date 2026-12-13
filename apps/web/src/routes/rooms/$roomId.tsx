@@ -136,8 +136,11 @@ function RoomPage() {
 	return (
 		<PageShell>
 			<PageHeader
-				heading={`Room ${roomInfo.name || roomInfo.slug}`}
+				heading={`Room ${roomInfo.displayName || roomInfo.name || roomInfo.slug}`}
 				metadata={[
+					...(roomInfo.capacity !== undefined
+						? [{ text: `${roomInfo.capacity} seats` }]
+						: []),
 					{
 						text: `Building ${roomInfo.buildingId || roomInfo.building?.id}`,
 					},
@@ -180,12 +183,15 @@ function RoomPage() {
 									Join Chat
 								</a>
 							)}
-							{constants.NAVIGATE_TO_LOCATION_LINK && (
+							{(roomInfo.navigationUrl ||
+								constants.NAVIGATE_TO_LOCATION_LINK) && (
 								<a
-									href={resolveUrlTemplate(
-										constants.NAVIGATE_TO_LOCATION_LINK,
-										{ LOCATION_ID: roomInfo.slug },
-									)}
+									href={
+										roomInfo.navigationUrl ||
+										resolveUrlTemplate(constants.NAVIGATE_TO_LOCATION_LINK, {
+											LOCATION_ID: roomInfo.slug,
+										})
+									}
 									target="_blank"
 									rel="noopener noreferrer"
 								>

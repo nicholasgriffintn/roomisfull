@@ -1,3 +1,4 @@
+import { useEventLive } from "~/hooks/use-event-live";
 import type React from "react";
 import { useMemo } from "react";
 import clsx from "clsx";
@@ -93,6 +94,7 @@ export function EventListItem({
 	isProfilePage = false,
 	roomStatus,
 }: EventListItemProps) {
+	const isLive = useEventLive(event);
 	const hasConflicts = showConflictIndicators
 		? conflicts?.some(
 				(conflict) =>
@@ -133,7 +135,7 @@ export function EventListItem({
 		showTrack && event.trackKey
 			? {
 					key: "track",
-					label: event.trackKey,
+					label: event.track || event.trackKey,
 					icon: <Icons.list className="h-3.5 w-3.5" />,
 				}
 			: null,
@@ -144,13 +146,9 @@ export function EventListItem({
 					icon: <Icons.users className="h-3.5 w-3.5" />,
 				}
 			: null,
-	]
-		.filter(Boolean)
-		.map(
-			(meta) => meta as { key: string; label: string; icon?: React.ReactNode },
-		);
+	].filter((meta) => meta !== null);
 	const hasStatusBadges = Boolean(
-		event.isLive || hasConflicts || showPinnedBadge,
+		isLive || hasConflicts || showPinnedBadge || event.type === "lightningtalk",
 	);
 
 	const containerClass = clsx(
@@ -170,7 +168,10 @@ export function EventListItem({
 			<div className="flex flex-1 flex-col gap-2 min-w-0">
 				{hasStatusBadges && (
 					<div className="flex flex-wrap items-start gap-2">
-						{event.isLive && (
+						{event.type === "lightningtalk" && (
+							<Badge variant="secondary">Lightning talk</Badge>
+						)}
+						{isLive && (
 							<Badge
 								variant="destructive"
 								className="bg-red-600 hover:bg-red-600 text-white"

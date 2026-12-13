@@ -89,9 +89,7 @@ export const Route = createFileRoute("/event/$slug")({
 				event: schedule.events[params.slug],
 				conference: schedule.conference,
 				track: schedule.tracks[schedule.events[params.slug]?.trackKey],
-				type: schedule.types[
-					schedule.tracks[schedule.events[params.slug]?.trackKey]?.type
-				],
+				type: schedule.types[schedule.events[params.slug]?.type],
 				persons: schedule.persons,
 			},
 			year,

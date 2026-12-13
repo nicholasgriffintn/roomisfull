@@ -1,3 +1,4 @@
+import { getTrackRooms } from "~/lib/tracks";
 import type React from "react";
 import { useMemo } from "react";
 import type { Track } from "~/types/conference";
@@ -43,7 +44,7 @@ type TrackListItemProps = {
 	year: number;
 	track: Track;
 	bookmarksLoading: boolean;
-	roomStatus?: RoomStatusBatchResult;
+	statusByRoom: ReadonlyMap<string, RoomStatusBatchResult>;
 	user?: User | null;
 	onCreateBookmark?: ({
 		type,
@@ -60,21 +61,23 @@ function TrackListItem({
 	year,
 	track,
 	bookmarksLoading,
-	roomStatus,
+	statusByRoom,
 	onCreateBookmark,
 }: TrackListItemProps) {
 	const layoutClass =
 		"flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3";
-	const roomStatusState = roomStatus?.state ?? "unknown";
-	const metaBadges = [
-		track.room
-			? {
-					key: "room",
-					label: track.room,
-					icon: <Icons.mapPin className="h-3.5 w-3.5" />,
-					status: roomStatusState,
-				}
-			: null,
+	const metaBadges: {
+		key: string;
+		label: string;
+		icon: React.ReactNode;
+		status?: RoomStatusBatchResult["state"];
+	}[] = [
+		...getTrackRooms(track).map((room) => ({
+			key: `room-${room}`,
+			label: room,
+			icon: <Icons.mapPin className="h-3.5 w-3.5" />,
+			status: statusByRoom.get(room)?.state ?? "unknown",
+		})),
 		{
 			key: "events",
 			label: `${track.eventCount} events`,
@@ -87,12 +90,7 @@ function TrackListItem({
 					icon: <Icons.calendar className="h-3.5 w-3.5" />,
 				}
 			: null,
-	].filter(Boolean) as {
-		key: string;
-		label: string;
-		icon?: React.ReactNode;
-		status?: RoomStatusBatchResult["state"];
-	}[];
+	].filter((meta) => meta !== null);
 
 	return (
 		<div className="relative py-4 px-3 sm:px-4 hover:bg-muted/40 transition-colors">
@@ -105,6 +103,13 @@ function TrackListItem({
 							})}
 							className="no-underline hover:underline"
 						>
+							{track.color && (
+								<span
+									aria-hidden="true"
+									className="mr-2 inline-block size-2.5 rounded-full"
+									style={{ backgroundColor: track.color }}
+								/>
+							)}
 							{track.name}
 						</Link>
 					</div>
@@ -167,7 +172,7 @@ function TrackListContent({
 			Array.from(
 				new Set(
 					sortedTracks
-						.map((track) => track.room)
+						.flatMap((track) => getTrackRooms(track))
 						.filter((room): room is string => Boolean(room)),
 				),
 			),
@@ -185,9 +190,7 @@ function TrackListContent({
 								year={year}
 								track={track}
 								bookmarksLoading={bookmarksLoading}
-								roomStatus={
-									track.room ? statusByRoom.get(track.room) : undefined
-								}
+								statusByRoom={statusByRoom}
 								user={user}
 								onCreateBookmark={onCreateBookmark}
 							/>

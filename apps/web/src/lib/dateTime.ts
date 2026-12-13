@@ -1,4 +1,8 @@
-import { dateTimeInZone } from "@roomisfull/conference/utils/date";
+import {
+	dateTimeInZone,
+	isInSession,
+	parseEventDuration,
+} from "@roomisfull/conference/utils/date";
 import type { Event, ConferenceData } from "~/types/conference";
 import { constants } from "~/constants";
 
@@ -49,15 +53,16 @@ export function calculateEndTime(startTime: string, duration: string) {
 	return `${String(endHours).padStart(2, "0")}:${String(endMinutes).padStart(2, "0")}`;
 }
 
-export function parseEventDuration(durationStr: string) {
-	const [hours, minutes] = durationStr.split(":").map(Number);
-	return (hours * 60 + minutes) * 60 * 1000;
-}
+export { parseEventDuration };
 
 export function getEventDateTime(
 	event: Event,
 	conference: ConferenceData,
 ): Date | null {
+	if (event.startsAt) {
+		return new Date(event.startsAt);
+	}
+
 	if (
 		!conference?.days ||
 		!Array.isArray(conference.days) ||
@@ -98,10 +103,7 @@ export function isEventLive(
 			return false;
 		}
 
-		const duration = parseEventDuration(event.duration);
-		const eventEnd = new Date(eventStart.getTime() + duration);
-
-		return now >= eventStart && now <= eventEnd;
+		return isInSession(eventStart.getTime(), event.duration, now.getTime());
 	} catch (error) {
 		console.error("Error checking if event is live:", error);
 		return false;
@@ -146,7 +148,7 @@ export function isEventFinished(
 		const duration = parseEventDuration(event.duration);
 		const eventEnd = new Date(eventStart.getTime() + duration);
 
-		return now > eventEnd;
+		return now >= eventEnd;
 	} catch (error) {
 		console.error("Error checking if event is finished:", error);
 		return false;

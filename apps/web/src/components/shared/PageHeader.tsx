@@ -6,6 +6,8 @@ import { constants } from "~/constants";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { buildHomeLink } from "~/lib/link-builder";
 
+type HeaderSearch = Record<string, string | number | string[] | number[]>;
+
 type PageHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
 	heading: string;
 	subtitle?: string;
@@ -17,11 +19,12 @@ type PageHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
 	breadcrumbs?: {
 		title: string;
 		href: string;
-		search?: Record<string, string | number | string[] | number[]>;
+		search?: HeaderSearch;
 	}[];
 	metadata?: {
 		text: string;
 		href?: string;
+		search?: HeaderSearch;
 	}[];
 	year?: number;
 };
@@ -98,7 +101,10 @@ export function PageHeader({
 									{meta.href ? (
 										<Link
 											to={meta.href}
-											search={(prev: Record<string, unknown>) => ({ ...prev })}
+											search={(prev: Record<string, unknown>) => ({
+												...prev,
+												...meta.search,
+											})}
 										>
 											{meta.text}
 										</Link>

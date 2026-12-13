@@ -1,7 +1,9 @@
 import { conferenceConfig } from "@roomisfull/conference";
 import type { Event, Person } from "~/types/conference";
 import { EventSpeakers } from "~/components/Event/EventSpeakers";
-import { sanitiseString } from "~/utils/sanitise";
+import { CalendarLinks } from "~/components/shared/CalendarLinks";
+import { ScheduleText } from "~/components/shared/ScheduleText";
+import { ScheduleImage } from "~/components/shared/ScheduleImage";
 
 type EventContentProps = {
 	year: number;
@@ -12,6 +14,13 @@ type EventContentProps = {
 export function EventContent({ year, event, persons }: EventContentProps) {
 	return (
 		<>
+			<div className="mt-4 flex flex-wrap items-center gap-4">
+				<ScheduleImage url={event.logoUrl} size={80} />
+				{event.format && <span>{event.format}</span>}
+				{event.doNotRecord && <span>Recording not permitted</span>}
+				{event.recordingLicense && <span>{event.recordingLicense}</span>}
+				<CalendarLinks url={event.calendarUrl} />
+			</div>
 			{event.language && event.language !== "en" && (
 				<div className="text-base text-muted-foreground mt-2">
 					Please note: This event is in the language{" "}
@@ -22,7 +31,10 @@ export function EventContent({ year, event, persons }: EventContentProps) {
 				<div id="abstract" className="mt-4 scroll-mt-32">
 					<h2 className="text-xl font-medium text-foreground">Abstract</h2>
 					<div className="mt-2 prose prose-lg prose-indigo mt-4 text-foreground">
-						{sanitiseString(event.abstract)}
+						<ScheduleText
+							text={event.abstract}
+							markdown={event.textFormat === "markdown"}
+						/>
 					</div>
 				</div>
 			)}
@@ -30,7 +42,10 @@ export function EventContent({ year, event, persons }: EventContentProps) {
 				<div id="description" className="mt-4 scroll-mt-32">
 					<h2 className="text-xl font-medium text-foreground">Description</h2>
 					<div className="mt-2 prose prose-lg prose-indigo mt-4 text-foreground">
-						{sanitiseString(event.description)}
+						<ScheduleText
+							text={event.description}
+							markdown={event.textFormat === "markdown"}
+						/>
 					</div>
 				</div>
 			)}

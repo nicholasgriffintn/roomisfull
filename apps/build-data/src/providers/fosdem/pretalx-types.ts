@@ -6,7 +6,17 @@ export interface PretalxConference {
 	time_zone_name: string;
 	timeslot_duration: string;
 	tracks: PretalxTrack[];
-	rooms: { name: string; description: string }[];
+	rooms: PretalxRoom[];
+	fringe?: {
+		name: string;
+		location: string;
+		url: string;
+		starts: string;
+		ends: string;
+		cost?: string | null;
+		registration?: string | null;
+		contact?: string | null;
+	}[];
 	days: {
 		index: number;
 		date: string;
@@ -16,7 +26,15 @@ export interface PretalxConference {
 	}[];
 }
 
+export interface PretalxRoom {
+	name: string;
+	description: string;
+	capacity?: number;
+	guid?: string;
+}
+
 export interface PretalxTrack {
+	color?: string;
 	name: string;
 	slug: string;
 	type: string;
@@ -31,6 +49,13 @@ interface Resource {
 
 export interface PretalxTalk {
 	id: number;
+	guid?: string;
+	type?: string;
+	code?: string;
+	date?: string;
+	origin_url?: string;
+	logo?: string | null;
+	recording_license?: string;
 	slug: string;
 	title: string;
 	subtitle?: string;
@@ -43,7 +68,14 @@ export interface PretalxTalk {
 	duration: string;
 	do_not_record: boolean;
 	feedback_url?: string;
-	persons: { code: string; name: string; biography?: string | null }[];
+	persons: {
+		code: string;
+		name: string;
+		biography?: string | null;
+		guid?: string;
+		avatar?: string | null;
+		url?: string;
+	}[];
 	links: Resource[];
 	attachments: Resource[];
 }

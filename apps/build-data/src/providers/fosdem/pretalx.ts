@@ -1,3 +1,10 @@
+import type { AnnouncedTrack } from "@roomisfull/conference/types";
+import {
+	readFringe,
+	readRoom,
+	readSpeaker,
+	readTrack,
+} from "./pretalx-details";
 import { fosdem } from "@roomisfull/conference/profiles/fosdem";
 import type { Person, ProcessedEvent } from "../../types";
 import {
@@ -6,28 +13,12 @@ import {
 	getLinkType,
 	getStatus,
 } from "./event";
-import type {
-	PretalxConference,
-	PretalxTalk,
-	PretalxTrack,
-} from "./pretalx-types";
+import type { PretalxConference, PretalxTalk } from "./pretalx-types";
 import type { Schedule, ScheduleRoom } from "./schedule";
-
-function eventType(track: PretalxTrack) {
-	if (track.slug === "devrandom") {
-		return "lightningtalk";
-	}
-
-	if (track.type === "maintrack" || track.type === "devroom") {
-		return track.type;
-	}
-
-	return "other";
-}
 
 function readTalk(
 	talk: PretalxTalk,
-	track: PretalxTrack,
+	track: AnnouncedTrack,
 	room: string,
 	day: number,
 	baseUrl: string,
@@ -40,8 +31,20 @@ function readTalk(
 		throw new Error("Invalid Pretalx talk identifier");
 	}
 
+	const url = `${baseUrl}event/${talk.slug}/`;
+
 	return {
 		id: String(talk.id),
+		textFormat: "markdown",
+		guid: talk.guid,
+		code: talk.code,
+		startsAt: talk.date,
+		originUrl: talk.origin_url,
+		logoUrl: talk.logo ?? undefined,
+		doNotRecord: talk.do_not_record,
+		recordingLicense: talk.recording_license || undefined,
+		format: talk.type,
+		calendarUrl: `${url}calendar.ics`,
 		title: talk.title,
 		subtitle: talk.subtitle,
 		abstract: talk.abstract,
@@ -52,13 +55,13 @@ function readTalk(
 		duration: talk.duration,
 		room,
 		track: track.name,
-		trackKey: track.slug,
-		type: eventType(track),
+		trackKey: track.id,
+		type: talk.type === "Lightning Talk" ? "lightningtalk" : track.type,
 		status: getStatus(talk.title),
-		isLive: day === 1 && !talk.do_not_record,
+		isLive: false,
 		streams: talk.do_not_record ? [] : buildStreamInfo(room),
 		chat: buildChatInfo(room),
-		url: `${baseUrl}event/${talk.slug}/`,
+		url,
 		feedbackUrl: talk.feedback_url,
 		persons: talk.persons.map((person) => person.name),
 		personIds: talk.persons.map((person) => person.code),
@@ -75,7 +78,7 @@ function readTalk(
 	};
 }
 
-export function parsePretalx(text: string, year: string): Schedule {
+function readConference(text: string, year: string): PretalxConference {
 	const { conference }: { conference: PretalxConference } = JSON.parse(text);
 
 	if (
@@ -92,41 +95,48 @@ export function parsePretalx(text: string, year: string): Schedule {
 		throw new Error(`Unexpected FOSDEM dates for ${year}`);
 	}
 
-	const baseUrl = `${fosdem.website}/${year}/schedule/`;
-	const tracks = new Map(conference.tracks.map((track) => [track.name, track]));
-	const roomNames = new Map(
-		conference.rooms.map((room) => [
-			room.name,
-			room.description.split(" (")[0],
-		]),
+	return conference;
+}
+
+function readProgramme(conference: PretalxConference, baseUrl: string) {
+	const rooms = conference.rooms.map(readRoom);
+	const roomsBySlug = new Map(rooms.map((room) => [room.slug, room]));
+	const tracks = conference.tracks
+		.filter((track) => track.on_website)
+		.map((track) => readTrack(track, baseUrl));
+	const tracksByName = new Map(tracks.map((track) => [track.name, track]));
+	const hiddenTracks = new Set(
+		conference.tracks
+			.filter((track) => !track.on_website)
+			.map((track) => track.name),
 	);
 	const persons = new Map<string, Person>();
 
-	function readRoom(
+	function readSessions(
 		slug: string,
 		talks: PretalxTalk[],
 		day: number,
 	): ScheduleRoom {
-		const name = roomNames.get(slug);
+		const room = roomsBySlug.get(slug);
 
-		if (!name) {
+		if (!room) {
 			throw new Error(`Unknown Pretalx room: ${slug}`);
 		}
 
 		const events: ProcessedEvent[] = [];
 
 		for (const talk of talks) {
-			const track = tracks.get(talk.track);
+			if (hiddenTracks.has(talk.track)) {
+				continue;
+			}
+
+			const track = tracksByName.get(talk.track);
 
 			if (!track || talk.room !== slug) {
 				throw new Error(`Invalid track or room for talk ${talk.id}`);
 			}
 
-			if (track.on_website === false) {
-				continue;
-			}
-
-			const event = readTalk(talk, track, name, day, baseUrl);
+			const event = readTalk(talk, track, room.name, day, baseUrl);
 
 			if (event.status === "canceled") {
 				continue;
@@ -134,32 +144,31 @@ export function parsePretalx(text: string, year: string): Schedule {
 
 			events.push(event);
 
-			for (const person of talk.persons) {
-				persons.set(person.code, {
-					id: person.code,
-					slug: person.code.toLowerCase(),
-					name: person.name,
-					biography: person.biography ?? undefined,
-				});
+			for (const speaker of talk.persons) {
+				persons.set(speaker.code, readSpeaker(speaker, baseUrl));
 			}
 		}
 
-		return { slug, name, events };
+		return { ...room, events };
 	}
 
-	const days = conference.days.map((day) => {
-		const rooms = Object.entries(day.rooms).map(([slug, talks]) =>
-			readRoom(slug, talks, day.index),
-		);
+	const days = conference.days.map((day) => ({
+		id: day.index,
+		date: day.date,
+		start: day.day_start,
+		end: day.day_end,
+		rooms: Object.entries(day.rooms).map(([slug, talks]) =>
+			readSessions(slug, talks, day.index),
+		),
+	}));
 
-		return {
-			id: day.index,
-			date: day.date,
-			start: day.day_start,
-			end: day.day_end,
-			rooms,
-		};
-	});
+	return { days, rooms, tracks, persons: [...persons.values()] };
+}
+
+export function parsePretalx(text: string, year: string): Schedule {
+	const conference = readConference(text, year);
+	const baseUrl = `${fosdem.website}/${year}/schedule/`;
+	const programme = readProgramme(conference, baseUrl);
 
 	return {
 		conference: {
@@ -169,13 +178,14 @@ export function parsePretalx(text: string, year: string): Schedule {
 			city: fosdem.city,
 			start: conference.start,
 			end: conference.end,
-			days: days.map((day) => day.date),
+			days: programme.days.map((day) => day.date),
 			time_zone_name: conference.time_zone_name,
-			day_change: days[0].start.slice(11, 19),
+			day_change: programme.days[0].start.slice(11, 19),
 			timeslot_duration: conference.timeslot_duration,
 			base_url: baseUrl,
+			calendarUrl: `${baseUrl}ical`,
+			fringe: readFringe(conference),
 		},
-		days,
-		persons: [...persons.values()],
+		...programme,
 	};
 }

@@ -134,7 +134,7 @@ export function processXmlEvent(
 
 	return {
 		day,
-		isLive: day === 1,
+		isLive: false,
 		status,
 		type,
 		track,
@@ -151,6 +151,7 @@ export function processXmlEvent(
 		language: event.language?._text,
 		feedbackUrl: event.feedback_url?._text,
 		id: event._attributes.id,
+		guid: event._attributes.guid,
 		startTime: event.start._text,
 		duration: event.duration._text,
 		subtitle: event.subtitle?._text,

@@ -99,6 +99,95 @@ it("rejects incomplete schedules and unsafe resource URLs before publication", a
 		"Invalid FOSDEM schedule",
 	);
 	await expect(buildData({ year: "2027" })).rejects.toThrow(
-		"Invalid normalised",
+		"schedule.events.11714.attachments[0].href",
 	);
+});
+
+it("keeps track identity when talks change format and rooms change by day", async () => {
+	const programme = {
+		...conference,
+		rooms: [
+			{ ...conference.rooms[0], capacity: 206 },
+			{ name: "janson", description: "Janson", capacity: 1415 },
+		],
+		tracks: [
+			{ ...conference.tracks[0], color: "#123456" },
+			{ name: "Junior", slug: "junior", type: "junior", on_website: true },
+			{ name: "Future", slug: "future", type: "devroom", on_website: true },
+			{ name: "Hidden", slug: "hidden", type: "devroom", on_website: false },
+		],
+		days: [
+			{
+				...conference.days[0],
+				rooms: {
+					h1302: [
+						{
+							...talk,
+							type: "Lightning Talk",
+							guid: "abc",
+							logo: "https://pretalx.fosdem.org/logo.png",
+						},
+						{ ...talk, id: 30, track: "Junior" },
+					],
+					janson: [{ ...talk, id: 31, track: "Junior", room: "janson" }],
+				},
+			},
+			{
+				...conference.days[1],
+				rooms: { janson: [{ ...talk, id: 32, room: "janson" }] },
+			},
+		],
+		fringe: [
+			{
+				name: "Meetup",
+				location: "Brussels",
+				url: "https://example.org",
+				starts: "2027-01-28",
+				ends: "2027-01-29",
+			},
+		],
+	};
+
+	vi.stubGlobal("fetch", async () => Response.json({ conference: programme }));
+	const data = await buildData({ year: "2027" });
+
+	expect(data.types.lightningtalk.eventCount).toBe(1);
+	expect(data.events["11714"]).toMatchObject({
+		type: "lightningtalk",
+		guid: "abc",
+		logoUrl: "https://pretalx.fosdem.org/logo.png",
+		calendarUrl:
+			"https://fosdem.org/2027/schedule/event/fosdem-2027-11714-web-history/calendar.ics",
+	});
+	expect(data.tracks.archive).toMatchObject({
+		type: "devroom",
+		color: "#123456",
+		roomsByDay: { 1: ["H.1302"], 2: ["Janson"] },
+	});
+	expect(data.tracks.junior.roomsByDay?.[1]).toEqual(["H.1302", "Janson"]);
+	expect(data.types.junior.eventCount).toBe(2);
+	expect(data.rooms["H.1302"]).toMatchObject({
+		capacity: 206,
+		displayName: "H.1302 (Depage)",
+	});
+	expect(data.conference.unscheduledTracks?.map((track) => track.id)).toEqual([
+		"future",
+	]);
+	expect(data.conference.fringe?.[0].name).toBe("Meetup");
+});
+
+it("calculates live status from the Brussels time slot on both days", async () => {
+	vi.stubGlobal("fetch", async () => Response.json({ conference }));
+	vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-31T14:15:00Z"));
+
+	try {
+		const data = await buildData({ year: "2027" });
+
+		expect(data.events["11714"].isLive).toBe(false);
+		expect(data.events["11715"].isLive).toBe(true);
+		expect(data.events["11715"].doNotRecord).toBe(true);
+		expect(data.events["11715"].streams).toEqual([]);
+	} finally {
+		vi.restoreAllMocks();
+	}
 });

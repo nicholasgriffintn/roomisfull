@@ -89,8 +89,9 @@ describe("fosdem-type-descriptions", () => {
 		expect(fosdemTypeDescriptions.keynote).toContain("FOSDEM");
 	});
 
-	it("lightningtalk description mentions 15 minutes", () => {
-		expect(fosdemTypeDescriptions.lightningtalk).toContain("15 minutes");
+	it("describes Junior separately from other sessions", () => {
+		expect(fosdemTypeDescriptions.junior).toContain("children");
+		expect(fosdemTypeDescriptions.other).not.toContain("Junior");
 	});
 
 	it("maintrack description mentions program committee", () => {

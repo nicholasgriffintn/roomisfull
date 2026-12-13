@@ -119,7 +119,7 @@ describe("buildData", () => {
 			persons: ["Alice"],
 			room: "H.1301",
 			status: "running",
-			isLive: true,
+			isLive: false,
 			url: "https://fosdem.org/keynote",
 			language: "en",
 			feedbackUrl: "https://feedback",

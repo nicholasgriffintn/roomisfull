@@ -73,7 +73,9 @@ export const pruneConferenceData = (
 		}
 
 		tracks[slug] = track;
-		addDay(String(track.day));
+		for (const dayId of toDayIds(track.day)) {
+			addDay(dayId);
+		}
 	}
 
 	return {

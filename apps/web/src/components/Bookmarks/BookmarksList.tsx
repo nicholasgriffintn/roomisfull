@@ -5,7 +5,7 @@ import { LoadingState } from "~/components/shared/LoadingState";
 import { EventList } from "~/components/Event/EventList";
 import { TrackList } from "~/components/Track/TrackList";
 import { WatchLaterList } from "~/components/WatchLater/WatchLaterList";
-import type { Conference, Track, Event } from "~/types/conference";
+import type { Conference, Event } from "~/types/conference";
 import { detectEventConflicts } from "~/lib/schedule";
 import { sortEvents, sortTracks } from "~/lib/sorting";
 import type { User } from "~/server/db/schema";
@@ -171,12 +171,7 @@ export function BookmarksList({
 					return null;
 				}
 
-				return {
-					id: track.id,
-					name: track.name,
-					room: track.room,
-					eventCount: track.eventCount ?? 0,
-				} as Track;
+				return track;
 			})
 			.filter((track): track is NonNullable<typeof track> => track !== null)
 			.sort(sortTracks);

@@ -1,3 +1,4 @@
+import { ScheduleExtras } from "~/components/shared/ScheduleExtras";
 import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -102,6 +103,8 @@ function Home() {
 							description="We couldn't load tracks and types for this year. Please check back shortly."
 						/>
 					)}
+
+					<ScheduleExtras conference={schedule.conference} />
 
 					<div className="w-full rounded-xl border-2 border-dotted border-border bg-muted/30 p-6 shadow-sm md:p-8">
 						<div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">

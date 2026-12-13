@@ -1,3 +1,11 @@
+import type {
+	ConferenceDetails,
+	RoomDetails,
+	TrackDetails,
+	SpeakerDetails,
+	EventDetails,
+} from "@roomisfull/conference/types";
+
 export interface XmlAttribute {
 	_attributes: Record<string, string>;
 	_text?: string;
@@ -50,7 +58,7 @@ export interface XmlAttachment extends XmlLink {
 	};
 }
 
-export interface Conference {
+export interface Conference extends ConferenceDetails {
 	acronym?: string;
 	title?: string;
 	subtitle?: string;
@@ -72,7 +80,7 @@ export interface BuildingStats {
 	eventCount: number;
 }
 
-export interface Person {
+export interface Person extends SpeakerDetails {
 	id: string;
 	name: string;
 	slug: string;
@@ -80,7 +88,7 @@ export interface Person {
 	extended_biography?: string;
 }
 
-export interface ProcessedEvent {
+export interface ProcessedEvent extends EventDetails {
 	day: number;
 	isLive: boolean;
 	status: "canceled" | "amendment" | "running" | "unknown";
@@ -162,7 +170,7 @@ export interface DayInfo {
 	tracks: string[];
 }
 
-export interface RoomInfo {
+export interface RoomInfo extends RoomDetails {
 	name: string;
 	slug: string;
 	buildingId: string | null;
@@ -171,7 +179,7 @@ export interface RoomInfo {
 	eventCount: number;
 }
 
-export interface TrackInfo {
+export interface TrackInfo extends TrackDetails {
 	id: string;
 	name: string;
 	type: string;
