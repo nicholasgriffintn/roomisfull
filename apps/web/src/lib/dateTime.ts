@@ -101,13 +101,17 @@ export function getEventDateTime(
 		return null;
 	}
 
-	return new Date(
-		dateTimeInZone(
-			conference.days[dayIndex],
-			`${event.startTime}:00`,
-			conference.time_zone_name || constants.TIME_ZONE,
-		),
-	);
+	try {
+		return new Date(
+			dateTimeInZone(
+				conference.days[dayIndex],
+				`${event.startTime}:00`,
+				conference.time_zone_name || constants.TIME_ZONE,
+			),
+		);
+	} catch {
+		return null;
+	}
 }
 
 export function isEventLive(

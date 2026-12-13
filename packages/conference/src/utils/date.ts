@@ -7,7 +7,12 @@ export function dateTimeInZone(
 	time: string,
 	timeZone: string,
 ): string {
-	const wallTime = Date.parse(`${date}T${time}Z`);
+	const wallTime = Date.parse(`${date.slice(0, 10)}T${time}Z`);
+	if (!Number.isFinite(wallTime)) {
+		throw new Error(
+			`Invalid local conference time: ${date} ${time} ${timeZone}`,
+		);
+	}
 	const formatter = new Intl.DateTimeFormat("en", {
 		timeZone,
 		year: "numeric",

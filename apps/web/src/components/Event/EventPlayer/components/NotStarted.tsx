@@ -10,10 +10,14 @@ export function EventPlayerNotStarted({
 	event,
 	conference,
 	referenceTime,
+	year,
+	onWatchRoomStream,
 }: {
 	event: Event;
 	conference: ConferenceData;
 	referenceTime?: Date;
+	year?: number;
+	onWatchRoomStream?: () => void;
 }) {
 	const isClient = useIsClient();
 	const eventIsInPast = referenceTime
@@ -57,30 +61,52 @@ export function EventPlayerNotStarted({
 					return `${totalMinutes} ${totalMinutes === 1 ? "minute" : "minutes"}`;
 				})();
 	const startTimeLabel = event.startTime;
+	const timeZoneLabel = constants.TIME_ZONE.split("/")
+		.pop()
+		?.replace(/_/g, " ");
 
 	return (
-		<div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 transition-colors">
-			<div className="p-4 md:p-6 mx-2 relative bg-muted rounded-md shadow">
-				{eventIsInPast ? (
-					<span className="text-sm md:text-base">
-						This event has ended and no recording is available yet. A recording
-						may appear here if/once it is published.
-					</span>
-				) : (
-					<div className="flex items-start gap-3 max-w-sm">
-						<Icons.clock className="h-5 w-5 text-muted-foreground mt-0.5" />
-						<div className="space-y-1">
-							<p className="text-sm md:text-base font-medium text-foreground">
-								Stream opens at {startTimeLabel} ({constants.TIME_ZONE})
-							</p>
-							{timeUntilStartLabel && (
-								<p className="text-xs md:text-sm text-foreground">
-									Starts in about {timeUntilStartLabel}. Come back later to
-									watch the stream.
-								</p>
-							)}
-						</div>
-					</div>
+		<div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4 transition-colors">
+			<div className="w-full max-w-xs rounded-lg bg-muted p-5 text-center shadow">
+				{!eventIsInPast && (
+					<Icons.clock className="mx-auto h-5 w-5 text-muted-foreground" />
+				)}
+				<p
+					className={`text-sm font-medium text-foreground ${eventIsInPast ? "" : "mt-2"}`}
+				>
+					{eventIsInPast
+						? "No recording yet"
+						: `Opens at ${startTimeLabel} ${timeZoneLabel} time`}
+				</p>
+				<p className="mt-1 text-xs text-muted-foreground">
+					{eventIsInPast
+						? "A recording may appear here once published."
+						: timeUntilStartLabel
+							? `Starts in about ${timeUntilStartLabel}`
+							: "Come back later to watch this talk."}
+				</p>
+				{event.room && onWatchRoomStream && (
+					<>
+						<button
+							type="button"
+							onClick={onWatchRoomStream}
+							className="js-required mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+						>
+							<Icons.play className="h-4 w-4" />
+							Watch {event.room} stream
+						</button>
+						<p className="mt-2 text-[11px] text-muted-foreground">
+							Room stream — may not be this talk
+						</p>
+					</>
+				)}
+				{event.room && year && (
+					<a
+						className="no-js-only mt-3 inline-block text-sm text-primary underline"
+						href={`/rooms/${encodeURIComponent(event.room)}?year=${year}`}
+					>
+						Watch {event.room} stream
+					</a>
 				)}
 			</div>
 		</div>

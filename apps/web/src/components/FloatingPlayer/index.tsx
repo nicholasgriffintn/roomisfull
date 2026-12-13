@@ -30,6 +30,10 @@ export function FloatingPlayer() {
 	const currentSpeed = videoRef.current?.playbackRate ?? 1;
 
 	const shouldShow = currentEvent && year && portalTarget === "floating";
+	const playerTitle =
+		currentEvent && isLive && currentEvent.room
+			? `${currentEvent.room} — live stream`
+			: currentEvent?.title;
 
 	const containerClassName = clsx(
 		"fixed z-50 transition-all duration-300 ease-in-out",
@@ -48,9 +52,7 @@ export function FloatingPlayer() {
 				<div className="flex items-center justify-between h-full px-4">
 					<div className="flex items-center gap-2 flex-1 min-w-0">
 						<Icons.play className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-						<span className="text-sm font-medium truncate">
-							{currentEvent.title}
-						</span>
+						<span className="text-sm font-medium truncate">{playerTitle}</span>
 					</div>
 					<div className="flex items-center gap-2">
 						<button
@@ -81,7 +83,7 @@ export function FloatingPlayer() {
 						})}
 						className="text-sm font-medium text-white hover:underline truncate flex-1 min-w-0 pr-2"
 					>
-						{currentEvent.title}
+						{playerTitle}
 					</Link>
 					<div className="flex items-center gap-1 flex-shrink-0">
 						{!isLive && (

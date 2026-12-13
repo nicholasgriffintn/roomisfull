@@ -88,8 +88,28 @@ export const testConferenceData = {
 	city: "Brussels",
 	start: "2025-01-05T07:45:00+01:00",
 	end: "2025-01-05T11:45:00+01:00",
-	days: ["2025-01-05T07:45:00+01:00", "2025-01-05T11:45:00+01:00"],
+	days: ["2025-01-05"],
 	day_change: "09:00:00",
 	timeslot_duration: "00:05:00",
 	time_zone_name: "Europe/Brussels",
+};
+
+export const eventPlayerTimePresets = [
+	{ id: "two-days-before", label: "2 days before", offsetMinutes: -2880 },
+	{
+		id: "fifteen-minutes-before",
+		label: "15 minutes before",
+		offsetMinutes: -15,
+	},
+	{ id: "live", label: "Live (10 minutes in)", offsetMinutes: 10 },
+	{ id: "after-end", label: "After end (15 minutes)", offsetMinutes: 255 },
+] as const;
+
+export type EventPlayerTimePresetId =
+	(typeof eventPlayerTimePresets)[number]["id"];
+
+export const testRecordingLink = {
+	href: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+	title: "Recording",
+	type: "video/mp4",
 };

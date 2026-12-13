@@ -8,17 +8,24 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "~/components/shared/PageHeader";
-import { testLiveEvent, testConferenceData } from "~/data/test-data";
+import {
+	testLiveEvent,
+	testConferenceData,
+	eventPlayerTimePresets,
+	testRecordingLink,
+	type EventPlayerTimePresetId,
+} from "~/data/test-data";
 import { getAllData } from "~/server/functions/schedule";
 import { EventMain } from "~/components/Event/EventMain";
 import { constants } from "~/constants";
-import { isEventFinished, isEventLive } from "~/lib/dateTime";
+import { getEventDateTime, isEventFinished, isEventLive } from "~/lib/dateTime";
 import { useBookmark } from "~/hooks/use-bookmark";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { useIsClient } from "~/hooks/use-is-client";
 import { getEventBookmark } from "~/server/functions/bookmarks";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
+import { EventPlayerTestControls } from "~/components/Event/EventPlayer/EventPlayerTestControls";
 
 type BookmarkLike = {
 	status?: string;
@@ -140,6 +147,10 @@ function EventPage() {
 	const [referenceTime, setReferenceTime] = useState<Date | undefined>(
 		undefined,
 	);
+	const [testPresetId, setTestPresetId] =
+		useState<EventPlayerTimePresetId>("live");
+	const [testHasRoomStream, setTestHasRoomStream] = useState(true);
+	const [testHasRecording, setTestHasRecording] = useState(false);
 
 	const { bookmark, loading: bookmarkLoading } = useBookmark({
 		year,
@@ -162,6 +173,29 @@ function EventPage() {
 			})
 		: (serverBookmark?.status ?? "unfavourited");
 
+	const testPreset =
+		eventPlayerTimePresets.find((candidate) => candidate.id === testPresetId) ??
+		eventPlayerTimePresets[2];
+	const testEventStart =
+		isTest && schedule.event && schedule.conference
+			? getEventDateTime(schedule.event, schedule.conference)
+			: null;
+	const testReferenceTime = testEventStart
+		? new Date(testEventStart.getTime() + testPreset.offsetMinutes * 60_000)
+		: undefined;
+	const playerEvent =
+		isTest && schedule.event
+			? {
+					...schedule.event,
+					streams: testHasRoomStream ? schedule.event.streams : [],
+					links: (testHasRecording
+						? [testRecordingLink, ...schedule.event.links]
+						: schedule.event.links
+					).filter(
+						(link) => !link.type?.startsWith("video/") || testHasRecording,
+					),
+				}
+			: schedule.event;
 	useEffect(() => {
 		if (!isClient) {
 			return;
@@ -181,6 +215,16 @@ function EventPage() {
 
 		observer.observe(el);
 		return () => observer.disconnect();
+	}, [isClient]);
+
+	useEffect(() => {
+		if (!isClient) {
+			return;
+		}
+		const interval = setInterval(() => {
+			setReferenceTime(new Date());
+		}, 30_000);
+		return () => clearInterval(interval);
 	}, [isClient]);
 
 	if (!schedule.event?.title || !schedule.conference) {
@@ -256,12 +300,23 @@ function EventPage() {
 				</div>
 			</div>
 			<div className="w-full mt-4 md:mt-0">
+				{isTest && (
+					<div className="mb-4">
+						<EventPlayerTestControls
+							presetId={testPresetId}
+							onPresetChange={setTestPresetId}
+							hasRoomStream={testHasRoomStream}
+							onHasRoomStreamChange={setTestHasRoomStream}
+							hasRecording={testHasRecording}
+							onHasRecordingChange={setTestHasRecording}
+						/>
+					</div>
+				)}
 				<EventMain
-					event={schedule.event}
+					event={playerEvent}
 					conference={schedule.conference}
 					year={year}
-					isTest={isTest}
-					referenceTime={referenceTime}
+					referenceTime={isTest ? testReferenceTime : referenceTime}
 					persons={schedule.persons}
 				/>
 			</div>

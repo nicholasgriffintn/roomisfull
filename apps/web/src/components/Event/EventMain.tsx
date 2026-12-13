@@ -18,7 +18,6 @@ type EventMainProps = {
 	event: Event;
 	conference: ConferenceData;
 	year: number;
-	isTest?: boolean;
 	referenceTime?: Date;
 	persons?: Record<string, Person>;
 };
@@ -29,13 +28,11 @@ export function EventMain({
 	event,
 	conference,
 	year,
-	isTest,
 	referenceTime,
 	persons,
 }: EventMainProps) {
 	const roomType = event.room?.[0];
 	const specialRoom = roomType && specialRooms[roomType];
-	const testTime = isTest ? new Date(conference.start) : referenceTime;
 	const imageDetails = imageDetailsByType[event.type];
 
 	const { width } = useWindowSize();
@@ -63,7 +60,7 @@ export function EventMain({
 				<EventPlayer
 					event={event}
 					conference={conference}
-					referenceTime={testTime}
+					referenceTime={referenceTime}
 					year={year}
 				/>
 			</div>

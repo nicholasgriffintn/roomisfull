@@ -11,7 +11,7 @@ import { NoJsVideoFallback } from "~/components/VideoPlayer/NoJsVideoFallback";
 import { usePlayer } from "~/contexts/PlayerContext";
 import { useIsClient } from "~/hooks/use-is-client";
 import { useOnlineStatus } from "~/hooks/use-online-status";
-import { isEventLive } from "~/lib/dateTime";
+import { isEventFinished, isEventLive } from "~/lib/dateTime";
 import { PlaybackSpeedControl } from "~/components/WatchLater/PlaybackSpeedControl";
 import type { ConferenceData, Event, TypeIds } from "~/types/conference";
 import { EventPlayerNotStarted } from "~/components/Event/EventPlayer/components/NotStarted";
@@ -78,19 +78,22 @@ export function EventPlayer({
 		event.links?.filter((link) => link.type?.startsWith("video/")) || [];
 	const hasRecordings = videoRecordings.length > 0;
 
+	const roomStreamUrl =
+		event.streams?.find(
+			(stream) => stream.type === "application/vnd.apple.mpegurl",
+		)?.href ?? null;
+
 	const eventIsLive =
 		Boolean(referenceTime) &&
 		isEventLive(event, conference, referenceTime) &&
-		event.streams?.some(
-			(stream) => stream.type === "application/vnd.apple.mpegurl",
-		);
+		Boolean(roomStreamUrl);
+
+	const eventIsFinished = referenceTime
+		? isEventFinished(event, conference, referenceTime)
+		: false;
 
 	const streamUrl = eventIsLive
-		? (event.streams?.find(
-				(stream) => stream.type === "application/vnd.apple.mpegurl",
-			)?.href ??
-			videoRecordings[0]?.href ??
-			null)
+		? (roomStreamUrl ?? videoRecordings[0]?.href ?? null)
 		: (videoRecordings[0]?.href ?? null);
 
 	const playerImageUrl =
@@ -108,8 +111,22 @@ export function EventPlayer({
 		player.portalTarget === "event-page";
 	const isThisEventFloating =
 		player.currentEvent?.id === event.id && player.portalTarget === "floating";
+	const isPlayingRoomStream =
+		player.currentEvent?.id === event.id && player.isLive;
 	const hasPlayableMedia =
-		(eventIsLive && event.streams?.length) || hasRecordings;
+		Boolean(eventIsLive && roomStreamUrl) ||
+		hasRecordings ||
+		isPlayingRoomStream;
+
+	const liveBadgeLabel = !player.isLive
+		? null
+		: eventIsLive
+			? event.room
+				? `Live in ${event.room}`
+				: "Live"
+			: eventIsFinished
+				? "Room stream — this talk has ended"
+				: "Room stream — not this talk yet";
 
 	const handlePlay = () => {
 		if (streamUrl) {
@@ -119,9 +136,20 @@ export function EventPlayer({
 		}
 	};
 
+	const handleWatchRoomStream = () => {
+		if (roomStreamUrl) {
+			player.setPortalTarget("event-page");
+			player.loadEvent(event, year, roomStreamUrl, true);
+			player.play();
+		}
+	};
+
 	const handlePopOut = () => {
-		if (streamUrl) {
-			if (!player.currentEvent || player.currentEvent.id !== event.id) {
+		if (streamUrl || player.currentEvent?.id === event.id) {
+			if (
+				(!player.currentEvent || player.currentEvent.id !== event.id) &&
+				streamUrl
+			) {
 				player.loadEvent(event, year, streamUrl, eventIsLive);
 			}
 			player.setPortalTarget("floating");
@@ -130,8 +158,11 @@ export function EventPlayer({
 	};
 
 	const handlePopBackIn = () => {
-		if (streamUrl) {
-			if (!player.currentEvent || player.currentEvent.id !== event.id) {
+		if (streamUrl || player.currentEvent?.id === event.id) {
+			if (
+				(!player.currentEvent || player.currentEvent.id !== event.id) &&
+				streamUrl
+			) {
 				player.loadEvent(event, year, streamUrl, eventIsLive);
 			}
 			player.setPortalTarget("event-page");
@@ -189,12 +220,23 @@ export function EventPlayer({
 										<Icons.play className="w-16 h-16 text-white" />
 									)}
 									<span className="text-white text-lg font-medium">
-										{isThisEventFloating ? "Pop Back In" : "Play Video"}
+										{isThisEventFloating
+											? "Pop Back In"
+											: eventIsLive
+												? event.room
+													? `Watch live in ${event.room}`
+													: "Watch Room Stream"
+												: "Play Video"}
 									</span>
 								</button>
 							)}
 							<div id="event-page-video-portal" className="w-full h-full" />
-							{isThisEventPlaying && !eventIsLive && (
+							{isThisEventPlaying && liveBadgeLabel && (
+								<div className="absolute top-2 left-2 z-20 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white">
+									{liveBadgeLabel}
+								</div>
+							)}
+							{isThisEventPlaying && !player.isLive && (
 								<div className="absolute top-2 left-2 z-20 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
 									<PlaybackSpeedControl
 										currentSpeed={currentSpeed}
@@ -246,6 +288,10 @@ export function EventPlayer({
 						event={event}
 						conference={conference}
 						referenceTime={referenceTime}
+						year={year}
+						onWatchRoomStream={
+							roomStreamUrl ? handleWatchRoomStream : undefined
+						}
 					/>
 				)}
 			</div>

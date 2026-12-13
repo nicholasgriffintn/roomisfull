@@ -135,6 +135,23 @@ describe("dateTime helpers", () => {
 		).toBe(false);
 	});
 
+	it("accepts conference days given as full ISO datetimes", () => {
+		const conference = {
+			...baseConference,
+			days: ["2025-01-05T07:45:00+01:00"],
+			time_zone_name: "Europe/Brussels",
+		};
+		const event = buildEvent({ startTime: "07:45", duration: "04:00" });
+
+		expect(getEventDateTime(event, conference)?.toISOString()).toBe(
+			"2025-01-05T06:45:00.000Z",
+		);
+		expect(
+			isEventLive(event, conference, new Date("2025-01-05T06:45:00.000Z")),
+		).toBe(true);
+		expect(() => getEventMetadataJson(event, conference, 2025)).not.toThrow();
+	});
+
 	it("publishes the right event day and duration without allowing script markup", () => {
 		const event = buildEvent({
 			day: 2,
