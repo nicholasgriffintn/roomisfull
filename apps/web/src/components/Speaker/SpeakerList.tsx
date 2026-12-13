@@ -1,251 +1,161 @@
-import { Link } from "@tanstack/react-router";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
-import { LoadingState } from "~/components/shared/LoadingState";
-import { Card, CardContent } from "~/components/ui/card";
-import { Input } from "~/components/ui/input";
-import { useIsClient } from "~/hooks/use-is-client";
-import { useWindowSize } from "~/hooks/use-window-size";
-import type { Person } from "~/types/conference";
+import { Icons } from "~/components/shared/Icons";
+import { ScheduleImage } from "~/components/shared/ScheduleImage";
+import { Button } from "~/components/ui/button";
+import {
+	type DirectorySpeaker,
+	getSpeakerPage,
+	indexSpeakers,
+} from "~/lib/speaker-directory";
+import { SpeakerFilters } from "./SpeakerFilters";
 
-type SpeakerListProps = {
-	persons: Person[];
-	year: number;
-	initialQuery?: string;
-};
+const route = getRouteApi("/speakers/");
+
+function SpeakerPagination({
+	current,
+	pages,
+}: {
+	current: number;
+	pages: number;
+}) {
+	const search = route.useSearch();
+	return (
+		<nav
+			aria-label="Speaker pages"
+			className="flex items-center justify-center gap-3 sm:gap-6"
+		>
+			<Button
+				variant="outline"
+				size="sm"
+				asChild={current > 1}
+				disabled={current === 1}
+			>
+				{current > 1 ? (
+					<Link
+						className="no-underline!"
+						to="/speakers"
+						search={{ ...search, page: current - 1 }}
+					>
+						Previous
+					</Link>
+				) : (
+					"Previous"
+				)}
+			</Button>
+			<span className="text-sm tabular-nums">
+				Page {current} of {pages}
+			</span>
+			<Button
+				variant="outline"
+				size="sm"
+				asChild={current < pages}
+				disabled={current === pages}
+			>
+				{current < pages ? (
+					<Link
+						className="no-underline!"
+						to="/speakers"
+						search={{ ...search, page: current + 1 }}
+					>
+						Next
+					</Link>
+				) : (
+					"Next"
+				)}
+			</Button>
+		</nav>
+	);
+}
 
 export function SpeakerList({
 	persons,
 	year,
-	initialQuery = "",
-}: SpeakerListProps) {
-	const isClient = useIsClient();
+}: {
+	persons: DirectorySpeaker[];
+	year: number;
+}) {
+	const search = route.useSearch();
+	const index = useMemo(() => indexSpeakers(persons), [persons]);
+	const available = useMemo(
+		() => new Set(index.map(({ initial }) => initial)),
+		[index],
+	);
+	const { speakers, current, pages, total, offset } = getSpeakerPage(
+		index,
+		search,
+	);
 
-	if (!isClient) {
+	if (!persons.length) {
 		return (
-			<SpeakerListStatic
-				persons={persons}
-				year={year}
-				initialQuery={initialQuery}
+			<EmptyStateCard
+				title="No speakers listed"
+				description={`No speakers are available for ${year}.`}
 			/>
 		);
 	}
 
 	return (
-		<SpeakerListClient
-			persons={persons}
-			year={year}
-			initialQuery={initialQuery}
-		/>
-	);
-}
-
-function SpeakerListClient({
-	persons,
-	year,
-	initialQuery,
-}: Required<SpeakerListProps>) {
-	const [search, setSearch] = useState(initialQuery);
-	const deferredSearch = useDeferredValue(search);
-	const parentRef = useRef<HTMLDivElement>(null);
-	const { width } = useWindowSize();
-	const columnCount = useMemo(() => {
-		if (width >= 1280) {
-			return 4;
-		}
-
-		if (width >= 1024) {
-			return 3;
-		}
-
-		if (width >= 640) {
-			return 2;
-		}
-
-		return 1;
-	}, [width]);
-
-	useEffect(() => {
-		setSearch(initialQuery);
-	}, [initialQuery]);
-
-	const filteredPersons = useMemo(() => {
-		const query = deferredSearch.toLowerCase().trim();
-		const list = query
-			? persons.filter((p) => p.name.toLowerCase().includes(query))
-			: [...persons];
-
-		return list.sort((a, b) => a.name.localeCompare(b.name));
-	}, [persons, deferredSearch]);
-
-	const rows = useMemo(() => {
-		const result = [];
-		for (let i = 0; i < filteredPersons.length; i += columnCount) {
-			result.push(filteredPersons.slice(i, i + columnCount));
-		}
-		return result;
-	}, [filteredPersons, columnCount]);
-
-	const rowVirtualizer = useVirtualizer({
-		count: rows.length,
-		getScrollElement: () => parentRef.current,
-		estimateSize: () => 74,
-		overscan: 5,
-	});
-
-	return (
-		<div className="space-y-6">
-			<div className="max-w-sm">
-				<label htmlFor="speaker-search" className="text-sm font-medium">
-					Search speakers
-				</label>
-				<Input
-					placeholder="Enter a name to search..."
-					value={search}
-					onChange={(e) => setSearch(e.target.value)}
-					className="bg-background shadow-sm"
-					id="speaker-search"
-				/>
-				{deferredSearch !== search && (
-					<div className="absolute top-0 right-0 h-full flex items-center pr-3 pointer-events-none">
-						<LoadingState type="spinner" size="sm" variant="inline" />
-					</div>
-				)}
+		<div className="space-y-5">
+			<SpeakerFilters available={available} />
+			<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+				<p
+					aria-live="polite"
+					aria-atomic="true"
+					className="text-sm text-muted-foreground tabular-nums"
+				>
+					{total > 0 && `${offset + 1}–${offset + speakers.length} of `}
+					{total} {total === 1 ? "speaker" : "speakers"}
+				</p>
+				{pages > 1 && <SpeakerPagination current={current} pages={pages} />}
 			</div>
-
-			{filteredPersons.length > 0 ? (
-				<div
-					ref={parentRef}
-					className="h-[calc(100vh-250px)] overflow-auto scrollbar-hide"
-					style={{ contain: "strict" }}
-				>
-					<div
-						style={{
-							height: `${rowVirtualizer.getTotalSize()}px`,
-							width: "100%",
-							position: "relative",
-						}}
-					>
-						{rowVirtualizer.getVirtualItems().map((virtualRow) => (
-							<div
-								key={virtualRow.key}
-								className="grid gap-4"
-								ref={rowVirtualizer.measureElement}
-								style={{
-									position: "absolute",
-									top: 0,
-									left: 0,
-									width: "100%",
-									height: `${virtualRow.size}px`,
-									transform: `translateY(${virtualRow.start}px)`,
-									gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-								}}
-							>
-								{rows[virtualRow.index].map((person) => (
-									<Link
-										key={person.id}
-										to="/speakers/$slug"
-										params={{ slug: person.slug || person.id }}
-										search={{
-											year,
-											day: undefined,
-											sortFavourites: undefined,
-										}}
-										className="group no-underline h-fit"
-									>
-										<Card className="transition-all duration-200 group-hover:border-primary/50 group-hover:shadow-md bg-card/40 backdrop-blur-sm">
-											<CardContent className="p-4 flex items-center gap-4 text-foreground">
-												<div className="flex-1 min-w-0">
-													<div className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-														{person.name}
-													</div>
-												</div>
-											</CardContent>
-										</Card>
-									</Link>
-								))}
-							</div>
-						))}
-					</div>
-				</div>
-			) : (
-				<EmptyStateCard
-					title="No speakers found"
-					description="Adjust filters or pick another day to see more items."
-					className="my-4"
-				/>
-			)}
-		</div>
-	);
-}
-
-function SpeakerListStatic({
-	persons,
-	year,
-	initialQuery,
-}: Required<SpeakerListProps>) {
-	const normalizedQuery = initialQuery.toLowerCase().trim();
-	const filteredPersons = normalizedQuery
-		? persons.filter((person) =>
-				person.name.toLowerCase().includes(normalizedQuery),
-			)
-		: [...persons];
-
-	const sortedPersons = filteredPersons.sort((a, b) =>
-		a.name.localeCompare(b.name),
-	);
-
-	return (
-		<div className="space-y-6">
-			<form method="GET" action="/speakers" className="max-w-sm space-y-1">
-				<label htmlFor="speaker-search" className="text-sm font-medium">
-					Search speakers
-				</label>
-				<Input
-					id="speaker-search"
-					name="q"
-					defaultValue={initialQuery}
-					placeholder="Enter a name and press enter to search..."
-					className="bg-background shadow-sm"
-				/>
-				<input type="hidden" name="year" value={year} />
-			</form>
-
-			{sortedPersons.length > 0 ? (
-				<div
-					className="h-[calc(100vh-250px)] overflow-auto scrollbar-hide"
-					style={{ contain: "strict" }}
-				>
-					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-						{sortedPersons.map((person) => (
+			{total ? (
+				<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+					{speakers.map((person) => (
+						<li key={person.id}>
 							<Link
-								key={person.id}
 								to="/speakers/$slug"
 								params={{ slug: person.slug || person.id }}
 								search={{ year, day: undefined, sortFavourites: undefined }}
-								className="group no-underline"
+								className="group flex h-full min-h-16 items-center gap-3 rounded-xl border bg-card/60 p-3 text-foreground no-underline transition-colors hover:border-primary/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
 							>
-								<Card className="transition-all duration-200 group-hover:border-primary/50 group-hover:shadow-md bg-card/40 backdrop-blur-sm">
-									<CardContent className="p-4 flex items-center gap-4 text-foreground">
-										<div className="flex-1 min-w-0">
-											<div className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-												{person.name}
-											</div>
-										</div>
-									</CardContent>
-								</Card>
+								<span
+									aria-hidden
+									className="relative grid size-10 shrink-0 place-items-center overflow-hidden bg-secondary font-heading text-secondary-foreground"
+								>
+									{Array.from(person.name.trim())[0]?.toUpperCase()}
+									<ScheduleImage
+										url={person.avatarUrl}
+										size={80}
+										className="absolute inset-0 size-full bg-secondary object-cover object-top"
+									/>
+								</span>
+								<span className="flex-1 font-medium [overflow-wrap:anywhere]">
+									{person.name}
+								</span>
+								<Icons.arrowLeft
+									aria-hidden
+									className="size-4 shrink-0 rotate-180 text-muted-foreground group-hover:text-primary"
+								/>
 							</Link>
-						))}
-					</div>
-				</div>
+						</li>
+					))}
+				</ul>
 			) : (
 				<EmptyStateCard
 					title="No speakers found"
-					description="Adjust filters or pick another day to see more items."
-					className="my-4"
+					description="Try another name or starting letter."
+					actions={
+						<Button asChild variant="outline">
+							<Link className="no-underline!" to="/speakers" search={{ year }}>
+								Show all speakers
+							</Link>
+						</Button>
+					}
 				/>
 			)}
+			{pages > 1 && <SpeakerPagination current={current} pages={pages} />}
 		</div>
 	);
 }
