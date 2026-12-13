@@ -12,6 +12,7 @@ import { BookmarksList } from "~/components/Bookmarks/BookmarksList";
 import { SetBookmarksVisability } from "~/components/Profile/SetBookmarksVisability";
 import { SetYearInReviewVisibility } from "~/components/Profile/SetYearInReviewVisibility";
 import { PushNotifications } from "~/components/PushNotifications";
+import { NotesEncryption } from "~/components/Profile/NotesEncryption";
 import { UpgradeNotice } from "~/components/shared/UpgradeNotice";
 import { buildHomeLink } from "~/lib/link-builder";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
@@ -162,6 +163,7 @@ function ProfilePage() {
 
 					<div className="w-full lg:flex-1 space-y-8">
 						<PushNotifications />
+						<NotesEncryption />
 						<div className="space-y-4">
 							<h2 className="text-2xl font-bold text-foreground">
 								Your Bookmarks

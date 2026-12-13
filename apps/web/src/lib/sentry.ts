@@ -16,6 +16,15 @@ export function initSentry(router: AnyRouter) {
 		sampleRate: 1,
 		tracesSampleRate: 0,
 		beforeSend(event) {
+			if (event.request?.url) {
+				try {
+					const url = new URL(event.request.url);
+					url.searchParams.delete("q");
+					event.request.url = url.toString();
+				} catch {
+					event.request.url = undefined;
+				}
+			}
 			return event.exception?.values?.length ? event : null;
 		},
 		beforeSendTransaction() {

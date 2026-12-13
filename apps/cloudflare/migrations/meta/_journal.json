@@ -176,6 +176,13 @@
       "when": 1797134440684,
       "tag": "0024_cute_psylocke",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797135381655,
+      "tag": "0025_notes_vault",
+      "breakpoints": true
     }
   ]
 }

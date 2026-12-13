@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSession } from "~/hooks/use-session";
 import { buildHomeLink } from "~/lib/link-builder";
-import { disableSync } from "~/lib/localStorage";
+import { disableSync, lockNotesVault } from "~/lib/localStorage";
 import { sessionQueryKeys } from "~/lib/query-keys";
 
 export function useAuth() {
@@ -31,6 +31,7 @@ export function useAuth() {
 		onSuccess: async () => {
 			await queryClient.cancelQueries({ queryKey: sessionQueryKeys.auth });
 			disableSync();
+			lockNotesVault();
 			queryClient.removeQueries({ queryKey: ["bookmarks"] });
 			queryClient.setQueryData(sessionQueryKeys.auth, null);
 			navigate(buildHomeLink());

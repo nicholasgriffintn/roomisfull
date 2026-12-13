@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 
+import { MAX_NOTE_LENGTH } from "~/lib/crypto/notes-vault";
 import { getAuthUser } from "~/server/lib/auth-middleware";
 import { ok, err, type Result } from "~/server/lib/result";
 import {
 	findNotesByUserAndEvent,
+	findAllNotesByUser,
 	findNoteById,
 	createNote as createNoteRepo,
 	updateNote as updateNoteRepo,
@@ -26,6 +28,17 @@ export const getNotes = createServerFn({
 		return findNotesByUserAndEvent(user.id, Number(year), eventId);
 	});
 
+export const getAllNotes = createServerFn({
+	method: "GET",
+}).handler(async (): Promise<Note[]> => {
+	const user = await getAuthUser();
+	if (!user) {
+		return [];
+	}
+
+	return findAllNotesByUser(user.id);
+});
+
 export const createNote = createServerFn({
 	method: "POST",
 })
@@ -33,11 +46,14 @@ export const createNote = createServerFn({
 		(data: { year: number; eventId: string; note: string; time?: number }) =>
 			data,
 	)
-	.handler(async (ctx): Promise<Result<boolean>> => {
+	.handler(async (ctx): Promise<Result<number>> => {
 		const { year, eventId, note, time } = ctx.data;
 
 		if (!note) {
 			return err("Note content is required");
+		}
+		if (note.length > MAX_NOTE_LENGTH) {
+			return err("Note is too long");
 		}
 
 		const user = await getAuthUser();
@@ -46,10 +62,16 @@ export const createNote = createServerFn({
 		}
 
 		try {
-			await createNoteRepo(user.id, Number(year), eventId, note, time);
-			return ok(true);
-		} catch (error) {
-			console.error(error);
+			const id = await createNoteRepo(
+				user.id,
+				Number(year),
+				eventId,
+				note,
+				time,
+			);
+			return ok(id);
+		} catch {
+			console.error("Failed to save note");
 			return err("Failed to save note");
 		}
 	});
@@ -98,10 +120,22 @@ export const createNoteFromForm = createServerFn({
 			});
 		}
 
+		if (user.notes_vault_wrapped_key || note.length > MAX_NOTE_LENGTH) {
+			return new Response(null, {
+				status: 303,
+				headers: {
+					Location:
+						returnTo?.startsWith("/") && !returnTo.startsWith("//")
+							? returnTo
+							: "/",
+				},
+			});
+		}
+
 		try {
 			await createNoteRepo(user.id, Number(year), eventId, note, time);
-		} catch (error) {
-			console.error(error);
+		} catch {
+			console.error("Failed to save note from form");
 		}
 
 		return new Response(null, {
@@ -131,6 +165,13 @@ export const updateNote = createServerFn({
 				if (key === "note" && typeof value !== "string") {
 					return err(`Invalid type for ${key}: expected string`);
 				}
+				if (
+					key === "note" &&
+					typeof value === "string" &&
+					value.length > MAX_NOTE_LENGTH
+				) {
+					return err("Note is too long");
+				}
 				if (key === "time" && value !== null && typeof value !== "number") {
 					return err(`Invalid type for ${key}: expected number or null`);
 				}
@@ -155,8 +196,8 @@ export const updateNote = createServerFn({
 		try {
 			await updateNoteRepo(id, safeUpdates);
 			return ok(true);
-		} catch (error) {
-			console.error(error);
+		} catch {
+			console.error("Failed to update note");
 			return err("Failed to update note");
 		}
 	});
@@ -181,8 +222,8 @@ export const deleteNote = createServerFn({
 		try {
 			await deleteNoteRepo(id);
 			return ok(true);
-		} catch (error) {
-			console.error(error);
+		} catch {
+			console.error("Failed to delete note");
 			return err("Failed to delete note");
 		}
 	});

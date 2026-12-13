@@ -12,8 +12,11 @@ import {
 	saveLocalNote as persistLocalNote,
 	updateLocalNote as persistUpdateLocalNote,
 	addToSyncQueue,
+	decryptNoteContent,
+	encryptNoteContent,
 	type LocalNote,
 } from "~/lib/localStorage";
+import { isEncryptedNote } from "~/lib/crypto/notes-vault";
 import { isValidServerNote, isNumber, hasId } from "~/lib/type-guards";
 import { notesQueryKeys } from "~/lib/query-keys";
 
@@ -48,7 +51,12 @@ export function useNotes({ year, event }: UseNotesArgs) {
 			const notes = await getNotesFromServer({
 				data: { year, eventId: event?.id },
 			});
-			return notes;
+			return Promise.all(
+				notes.map(async (serverNote) => ({
+					...serverNote,
+					note: await decryptNoteContent(serverNote.note),
+				})),
+			);
 		},
 		enabled: !!user?.id,
 		staleTime: 5 * 60 * 1000, // 5 minutes
@@ -166,8 +174,23 @@ export function useNotes({ year, event }: UseNotesArgs) {
 
 			try {
 				const response = await createNoteFromServer({
-					data: { year, eventId: event?.id, note, time },
+					data: {
+						year,
+						eventId: event?.id,
+						note: await encryptNoteContent(note),
+						time,
+					},
 				});
+				if (!response.success) {
+					throw new Error(response.error);
+				}
+				if (typeof response.data === "number") {
+					await persistUpdateLocalNote(
+						localNote.id,
+						{ serverId: response.data },
+						true,
+					);
+				}
 
 				return { ...response, tempId, queued: false };
 			} catch (error) {
@@ -274,6 +297,22 @@ export function useNotes({ year, event }: UseNotesArgs) {
 					const existingLocalByServerId = localServerIdMap.get(key);
 
 					try {
+						if (isEncryptedNote(serverNote.note)) {
+							if (!existingLocalByServerId) {
+								await persistLocalNote(
+									{
+										year: serverNote.year,
+										slug: serverNote.slug,
+										note: serverNote.note,
+										time: serverNote.time,
+										serverId: serverNote.id,
+									},
+									true,
+								);
+							}
+							return { status: "created" as const };
+						}
+
 						if (existingLocalByServerId) {
 							const needsUpdate =
 								existingLocalByServerId.note !== serverNote.note ||
@@ -385,7 +424,7 @@ async function queueNoteForSync(localNote: LocalNote) {
 			data: {
 				year: localNote.year,
 				slug: localNote.slug,
-				content: localNote.note,
+				content: await encryptNoteContent(localNote.note),
 				time: localNote.time,
 				serverId: localNote.serverId,
 			},

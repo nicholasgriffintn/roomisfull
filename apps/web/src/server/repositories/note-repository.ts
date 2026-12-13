@@ -26,20 +26,31 @@ export async function findNoteById(
 	});
 }
 
+export async function findAllNotesByUser(userId: number): Promise<Note[]> {
+	return db.query.note.findMany({
+		where: eq(noteTable.user_id, userId),
+		orderBy: (note, { asc }) => [asc(note.year), asc(note.created_at)],
+	});
+}
+
 export async function createNote(
 	userId: number,
 	year: number,
 	slug: string,
 	note: string,
 	time?: number,
-): Promise<void> {
-	await db.insert(noteTable).values({
-		note,
-		time,
-		year,
-		slug,
-		user_id: userId,
-	});
+): Promise<number> {
+	const [created] = await db
+		.insert(noteTable)
+		.values({
+			note,
+			time,
+			year,
+			slug,
+			user_id: userId,
+		})
+		.returning({ id: noteTable.id });
+	return created.id;
 }
 
 export async function updateNote(

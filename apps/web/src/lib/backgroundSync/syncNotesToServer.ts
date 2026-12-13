@@ -1,8 +1,23 @@
-import { getSyncQueue, removeFromSyncQueue } from "~/lib/localStorage";
+import {
+	encryptNoteContent,
+	getSyncQueue,
+	removeFromSyncQueue,
+	updateLocalNote,
+} from "~/lib/localStorage";
 import { withRetry } from "~/lib/withRetry";
 import { createNote, updateNote, deleteNote } from "~/server/functions/notes";
 import { normalizeServerActionResult } from "~/lib/backgroundSync/utils";
 import type { SyncResult } from "~/lib/backgroundSync/types";
+
+async function linkCreatedNote(
+	itemId: string,
+	response: unknown,
+): Promise<void> {
+	const id = (response as { data?: unknown } | null)?.data;
+	if (typeof id === "number") {
+		await updateLocalNote(itemId, { serverId: id }, true);
+	}
+}
 
 export async function syncNotesToServer(): Promise<SyncResult> {
 	const syncQueue = await getSyncQueue();
@@ -14,6 +29,10 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 
 	const operations = noteItems.map(async (item) => {
 		try {
+			const content =
+				typeof item.data?.content === "string"
+					? await encryptNoteContent(item.data.content)
+					: item.data?.content;
 			if (item.action === "create") {
 				const response = await withRetry((options) =>
 					createNote({
@@ -21,7 +40,7 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 						data: {
 							year: item.data.year,
 							eventId: item.data.slug,
-							note: item.data.content,
+							note: content,
 							time: item.data.time,
 						},
 					}),
@@ -29,6 +48,7 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 
 				const result = normalizeServerActionResult(response);
 				if (result.success) {
+					await linkCreatedNote(item.id, response);
 					await removeFromSyncQueue(item.id);
 					return { success: true as const, id: item.id };
 				} else if (result.statusCode === 404) {
@@ -52,7 +72,7 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 							data: {
 								id: item.data.serverId,
 								updates: {
-									note: item.data.content,
+									note: content,
 									time: item.data.time,
 								},
 							},
@@ -82,13 +102,14 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 							data: {
 								year: item.data.year,
 								eventId: item.data.slug,
-								note: item.data.content,
+								note: content,
 								time: item.data.time,
 							},
 						}),
 					);
 					const result = normalizeServerActionResult(response);
 					if (result.success) {
+						await linkCreatedNote(item.id, response);
 						await removeFromSyncQueue(item.id);
 						return { success: true as const, id: item.id };
 					} else if (result.statusCode === 404) {

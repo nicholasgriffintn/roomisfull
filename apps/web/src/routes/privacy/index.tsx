@@ -42,7 +42,9 @@ function PrivacyPolicyPage() {
 						</li>
 						<li>
 							If you sign in, we store your account details, bookmarks, notes,
-							and push notification subscriptions to sync across devices.
+							and push notification subscriptions to sync across devices. If you
+							turn on notes encryption, we only store encrypted note text that
+							we cannot read.
 						</li>
 						<li>
 							We use [Sentry](https://sentry.io) for error reporting across
@@ -120,7 +122,20 @@ function PrivacyPolicyPage() {
 							Account profile information from the provider you use to sign in
 							(name, email, username, avatar, and optional profile fields).
 						</li>
-						<li>Your bookmarks, notes, and sync status.</li>
+						<li>
+							Your bookmarks and sync status. Bookmarks stay readable on our
+							servers because reminders, your public profile (if you enable it)
+							and year-in-review stats are computed from them.
+						</li>
+						<li>
+							Your notes. If you turn on notes encryption in your profile, note
+							text is encrypted on your device before syncing and we store only
+							ciphertext, plus a copy of the encryption key wrapped by your
+							recovery code, which we cannot read. Keep that code safe: if you
+							lose both your device and the code, those notes cannot be
+							recovered. The no-JavaScript note form cannot encrypt, so it is
+							unavailable while notes encryption is on for your account.
+						</li>
 						<li>
 							Push notification subscriptions (endpoint and keys) if you opt in.
 						</li>

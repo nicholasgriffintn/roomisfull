@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Lock } from "lucide-react";
 
 import type { Event } from "~/types/conference";
 import type { Note } from "~/server/db/schema";
 import { Button } from "~/components/ui/button";
 import { useNotes } from "~/hooks/use-notes";
+import { useNotesVault } from "~/hooks/use-notes-vault";
 import { useIsClient } from "~/hooks/use-is-client";
 import { useAuthSnapshot } from "~/contexts/AuthSnapshotContext";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -14,7 +16,9 @@ import { toast } from "~/hooks/use-toast";
 import { formatDate, formatTime, createStandardDate } from "~/lib/dateTime";
 import { usePlayer } from "~/contexts/PlayerContext";
 import { createNoteFromForm } from "~/server/functions/notes";
+import { buildProfileLink } from "~/lib/link-builder";
 import { buildSearchParams } from "~/lib/url";
+import { isEncryptedNote } from "~/lib/crypto/notes-vault";
 
 type MergedNote = {
 	id: string | number;
@@ -47,6 +51,9 @@ export function EventNotes({
 	const { videoRef } = usePlayer();
 	const isClient = useIsClient();
 	const { user: serverUser } = useAuthSnapshot();
+	const { recoveryCode, dismissRecoveryCode } = useNotesVault({
+		autoEnable: Boolean(serverUser?.id),
+	});
 	const returnTo = useRouterState({
 		select: (state) => {
 			const searchValue = state.location.search;
@@ -106,8 +113,11 @@ export function EventNotes({
 		}
 	};
 
+	const hasLockedNotes = notes.some((note) => isEncryptedNote(note.note));
+
 	if (!isClient) {
-		const canSubmit = Boolean(serverUser?.id);
+		const vaultEnabled = Boolean(serverUser?.notes_vault_wrapped_key);
+		const canSubmit = Boolean(serverUser?.id) && !vaultEnabled;
 
 		return (
 			<div className="flex flex-col h-full min-h-0">
@@ -123,7 +133,14 @@ export function EventNotes({
 							{serverNotes.map((serverNote) => (
 								<li key={serverNote.id} className="bg-muted/30 rounded-lg p-3">
 									<div className="flex flex-col gap-2">
-										<p className="flex-1">{serverNote.note}</p>
+										{isEncryptedNote(serverNote.note) ? (
+											<p className="flex-1 flex items-center gap-2 text-muted-foreground">
+												<Lock className="h-4 w-4 shrink-0" />
+												Encrypted
+											</p>
+										) : (
+											<p className="flex-1">{serverNote.note}</p>
+										)}
 										<div className="flex items-center gap-2 text-xs text-muted-foreground">
 											<span>{formatDate(serverNote.created_at)}</span>
 											{serverNote.time != null && (
@@ -145,30 +162,38 @@ export function EventNotes({
 				</div>
 
 				<div className="mt-auto">
-					<form method="post" action={createNoteFromForm.url}>
-						<input type="hidden" name="year" value={year} />
-						<input type="hidden" name="eventId" value={event.id} />
-						<input type="hidden" name="returnTo" value={returnTo} />
-						<textarea
-							name="note"
-							required
-							className="w-full h-24 mb-2 p-2 rounded-md bg-background border placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-							placeholder="Start writing your new note here..."
-							aria-label="Add a note for this event"
-						/>
-						<Button
-							type="submit"
-							className="w-full"
-							disabled={!canSubmit}
-							title={
-								canSubmit ? "Save note" : "Sign in to save notes for this event"
-							}
-							aria-label={`Save note for ${event.title}`}
-						>
-							Save
-						</Button>
-					</form>
-					{!canSubmit && (
+					{vaultEnabled ? (
+						<p className="text-xs text-muted-foreground">
+							Encryption on — notes need JavaScript.
+						</p>
+					) : (
+						<form method="post" action={createNoteFromForm.url}>
+							<input type="hidden" name="year" value={year} />
+							<input type="hidden" name="eventId" value={event.id} />
+							<input type="hidden" name="returnTo" value={returnTo} />
+							<textarea
+								name="note"
+								required
+								className="w-full h-24 mb-2 p-2 rounded-md bg-background border placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+								placeholder="Start writing your new note here..."
+								aria-label="Add a note for this event"
+							/>
+							<Button
+								type="submit"
+								className="w-full"
+								disabled={!canSubmit}
+								title={
+									canSubmit
+										? "Save note"
+										: "Sign in to save notes for this event"
+								}
+								aria-label={`Save note for ${event.title}`}
+							>
+								Save
+							</Button>
+						</form>
+					)}
+					{!serverUser?.id && (
 						<p className="mt-2 text-xs text-muted-foreground">
 							Sign in to save notes for this event.
 						</p>
@@ -192,6 +217,41 @@ export function EventNotes({
 						className={`h-full ${isMobile ? "min-h-[calc(100vh-250px)]" : ""}`}
 					/>
 				)}
+				{recoveryCode && (
+					<div className="mb-3 space-y-2 rounded-lg border p-3">
+						<p className="text-sm font-medium">
+							Encrypted — save your recovery code:
+						</p>
+						<p className="font-mono text-sm break-all select-all">
+							{recoveryCode}
+						</p>
+						<div className="flex gap-2">
+							<Button
+								variant="outline"
+								onClick={() => {
+									void navigator.clipboard
+										?.writeText(recoveryCode)
+										.catch(() => undefined);
+									toast({ title: "Recovery code copied" });
+								}}
+							>
+								Copy
+							</Button>
+							<Button onClick={dismissRecoveryCode}>Done</Button>
+						</div>
+					</div>
+				)}
+				{hasLockedNotes && (
+					<p className="mb-3 flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
+						<Lock className="h-4 w-4 shrink-0" />
+						<span>
+							Some notes locked.{" "}
+							<Link {...buildProfileLink({ year })} className="underline">
+								Unlock
+							</Link>
+						</span>
+					</p>
+				)}
 				{!loading && notes && (
 					<ul className="space-y-2">
 						{notes.map((note: MergedNote) => (
@@ -200,7 +260,14 @@ export function EventNotes({
 								className={`bg-muted/30 rounded-lg p-3 transition-opacity ${note.isPending ? "opacity-50" : ""}`}
 							>
 								<div className="flex flex-col gap-2">
-									<p className="flex-1">{note.note}</p>
+									{isEncryptedNote(note.note) ? (
+										<p className="flex-1 flex items-center gap-2 text-muted-foreground">
+											<Lock className="h-4 w-4 shrink-0" />
+											Encrypted
+										</p>
+									) : (
+										<p className="flex-1">{note.note}</p>
+									)}
 									<div className="flex items-center gap-2 text-xs text-muted-foreground">
 										<span>{formatDate(note.created_at)}</span>
 										{note.time != null && (
