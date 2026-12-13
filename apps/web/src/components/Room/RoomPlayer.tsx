@@ -3,6 +3,7 @@
 import { conferenceConfig } from "@roomisfull/conference";
 
 import clsx from "clsx";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Icons } from "~/components/shared/Icons";
@@ -111,13 +112,13 @@ export function RoomPlayer({
 								<p className="text-sm md:text-base font-medium text-foreground">
 									You are offline. Live streams are unavailable.
 								</p>
-								<a
+								<Link
 									className="text-sm text-primary underline"
-									href="/offline"
-									rel="noreferrer"
+									to="/offline"
+									search={{ year: constants.DEFAULT_YEAR }}
 								>
 									View offline schedule
-								</a>
+								</Link>
 							</div>
 						</div>
 					)}

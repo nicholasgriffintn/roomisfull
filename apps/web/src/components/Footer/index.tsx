@@ -1,4 +1,6 @@
 import { brand, conferenceConfig } from "@roomisfull/conference";
+import { Link } from "@tanstack/react-router";
+
 import { Icons } from "~/components/shared/Icons";
 import { YearSelector } from "~/components/Footer/YearSelector";
 
@@ -39,19 +41,19 @@ export function Footer() {
 							Cloudflare
 						</a>
 						<span>•</span>
-						<a
-							href="/privacy"
+						<Link
+							to="/privacy"
 							className="font-medium text-foreground hover:underline"
 						>
 							Privacy
-						</a>
+						</Link>
 						<span>•</span>
-						<a
-							href="/terms"
+						<Link
+							to="/terms"
 							className="font-medium text-foreground hover:underline"
 						>
 							Terms
-						</a>
+						</Link>
 						<span>•</span>
 						<a
 							href="https://github.com/nicholasgriffintn/roomisfull"

@@ -25,6 +25,7 @@ import { FloatingPlayer } from "~/components/FloatingPlayer";
 import { VideoPortal } from "~/components/VideoPlayer/VideoPortal";
 import { VideoProgressTracker } from "~/components/VideoPlayer/VideoProgressTracker";
 import { getSession } from "~/server/functions/session";
+import { useScrollRestorationRetry } from "~/hooks/use-scroll-restoration-retry";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { BottomTabNav } from "~/components/BottomTabNav";
 import { navItems } from "~/components/shared/NavItems";
@@ -115,6 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootComponent() {
 	const { queryClient } = Route.useRouteContext();
 	const { user } = Route.useLoaderData();
+	useScrollRestorationRetry();
 
 	return (
 		<QueryClientProvider client={queryClient}>

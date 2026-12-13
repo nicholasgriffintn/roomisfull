@@ -10,6 +10,33 @@ const onlineStatusModule = vi.hoisted(() => ({
 
 vi.mock("~/hooks/use-online-status", () => onlineStatusModule);
 
+vi.mock("@tanstack/react-router", async () => {
+	const React = await import("react");
+	return {
+		Link: ({
+			to,
+			search,
+			children,
+			...props
+		}: {
+			to: string;
+			search?: Record<string, unknown>;
+			children: React.ReactNode;
+			className?: string;
+		}) => {
+			const query = search
+				? `?${new URLSearchParams(
+						Object.entries(search).map(([key, value]) => [
+							key,
+							String(value),
+						]),
+					).toString()}`
+				: "";
+			return React.createElement("a", { href: `${to}${query}`, ...props }, children);
+		},
+	};
+});
+
 const useOnlineStatusMock = vi.mocked(onlineStatusModule.useOnlineStatus);
 
 const MockHls = vi.hoisted(() => {
@@ -76,5 +103,8 @@ describe("RoomPlayer", () => {
 		expect(
 			screen.getByText(/You are offline. Live streams are unavailable./i),
 		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: /View offline schedule/i }),
+		).toHaveAttribute("href", expect.stringContaining("/offline?year="));
 	});
 });
