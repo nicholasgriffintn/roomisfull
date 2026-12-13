@@ -118,16 +118,18 @@ describe("TypesList", () => {
 			);
 		});
 
-		it("links to /type/$slug when type has zero tracks", () => {
+		it("hides empty categories and keeps scheduled tracks accessible", () => {
 			const types = {
+				keynote: createType("keynote", "Keynotes", 0),
+				maintrack: createType("maintrack", "Main tracks", 1),
 				other: createType("other", "Other", 0),
 			};
-			const tracks: Record<string, Track> = {};
 
-			render(<TypesList types={types} tracks={tracks} />);
+			render(<TypesList types={types} />);
 
-			const titleLink = screen.getByRole("link", { name: "Other" });
-			expect(titleLink).toHaveAttribute("data-to", "/type/$slug");
+			expect(screen.queryByText("Keynotes")).not.toBeInTheDocument();
+			expect(screen.queryByText("Other")).not.toBeInTheDocument();
+			expect(screen.getByText("Main tracks")).toBeInTheDocument();
 		});
 	});
 

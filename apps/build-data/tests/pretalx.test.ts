@@ -192,3 +192,25 @@ it("calculates live status from the Brussels time slot on both days", async () =
 		vi.restoreAllMocks();
 	}
 });
+
+it("keeps announced BOFs out of Other until scheduled and recognises keynote tracks", async () => {
+	const programme = structuredClone(conference);
+	programme.tracks.push(
+		{ name: "BOF", type: "bof", slug: "bof", on_website: true },
+		{ name: "Keynotes", type: "keynote", slug: "keynotes", on_website: true },
+	);
+	vi.stubGlobal("fetch", async () => Response.json({ conference: programme }));
+
+	const announced = await buildData({ year: "2027" });
+	expect(announced.types.other.trackCount).toBe(0);
+	expect(announced.types.keynote.trackCount).toBe(0);
+
+	programme.days[0].rooms.h1302[0].track = "BOF";
+	programme.days[1].rooms.h1302[0].track = "Keynotes";
+
+	const scheduled = await buildData({ year: "2027" });
+	expect(scheduled.tracks.bof.type).toBe("other");
+	expect(scheduled.tracks.keynotes.type).toBe("keynote");
+	expect(scheduled.types.other.trackCount).toBe(1);
+	expect(scheduled.types.keynote.trackCount).toBe(1);
+});

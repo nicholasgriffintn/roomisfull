@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { constants } from "../src/providers/fosdem/constants";
+import { processXmlEvent } from "../src/providers/fosdem/xml-event";
 import { buildData } from "../src/providers/fosdem";
 
 const mockXml2json = vi.hoisted(() => vi.fn());
@@ -272,3 +273,22 @@ describe("buildData", () => {
 		);
 	});
 });
+
+it.each([
+	["Keynotes", "keynote"],
+	["System Track", "maintrack"],
+	["Embedded Devroom", "devroom"],
+	["Lightning Talks", "lightningtalk"],
+	["Certification", "other"],
+])(
+	"classifies the 2012 %s track even with an empty XML type",
+	(name, expected) => {
+		const event = {
+			...schedulePayload.schedule.day[0].room[0].event[0],
+			type: {},
+			track: { _text: name },
+		};
+
+		expect(processXmlEvent(event, "Janson", 1, "2012")?.type).toBe(expected);
+	},
+);

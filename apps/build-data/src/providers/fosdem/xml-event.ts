@@ -12,8 +12,37 @@ import { asArray } from "../../utils/array";
 const typeData = constants.TYPES;
 const keynotesByYear = constants.KEYNOTES_BY_YEAR;
 
-function getType(event: XmlEvent): string {
-	const type = event.type._text;
+function get2012TrackType(name: string) {
+	if (name === "Keynotes") {
+		return "keynote";
+	}
+
+	if (name === "Lightning Talks") {
+		return "lightningtalk";
+	}
+
+	if (name.endsWith(" Devroom")) {
+		return "devroom";
+	}
+
+	if (name.endsWith(" Track")) {
+		return "maintrack";
+	}
+
+	return "other";
+}
+
+function getType(event: XmlEvent, year: string) {
+	if (year === "2012") {
+		return get2012TrackType(event.track._text);
+	}
+
+	const type = event.type?._text;
+
+	if (!type) {
+		return null;
+	}
+
 	const trackSlug = event.track._attributes?.slug;
 
 	if (trackSlug === "dev-random") {
@@ -110,11 +139,16 @@ export function processXmlEvent(
 		return null;
 	}
 
-	if (!event?.type?._text || !event?.track?._text) {
+	if (!event.track?._text) {
 		return null;
 	}
 
-	let type = getType(event);
+	let type = getType(event, year);
+
+	if (!type) {
+		return null;
+	}
+
 	let track = event.track._text;
 	let trackKey = getTrackKey(event);
 

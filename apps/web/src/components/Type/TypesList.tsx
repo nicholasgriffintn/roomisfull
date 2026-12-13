@@ -103,10 +103,13 @@ export function TypesList({
 	fringeCount = 0,
 }: TypesListProps) {
 	const allTracks = Object.values(tracks);
+	const scheduledTypes = Object.values(types).filter(
+		(type) => type.trackCount > 0,
+	);
 
 	return (
 		<ul className="flex flex-wrap gap-y-3 md:gap-y-4 -mx-4 md:-mx-1 lg:-mx-4">
-			{Object.values(types).map(({ id, name, trackCount }, index) => {
+			{scheduledTypes.map(({ id, name, trackCount }, index) => {
 				const matches = allTracks.filter((track) => track.type === id);
 				const singleTrack = id !== "lightningtalk" && matches.length === 1;
 

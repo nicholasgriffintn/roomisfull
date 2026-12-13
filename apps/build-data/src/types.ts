@@ -30,7 +30,7 @@ export interface XmlEvent extends XmlAttribute {
 		id: string;
 	};
 	title: { _text: string };
-	type: { _text: string };
+	type?: { _text?: string };
 	track: { _text: string; _attributes?: { slug?: string } };
 	persons?: { person: Array<XmlPerson> | XmlPerson };
 	links?: { link: Array<XmlLink> | XmlLink };

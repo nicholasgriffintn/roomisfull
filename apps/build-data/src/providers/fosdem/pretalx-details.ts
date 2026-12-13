@@ -1,6 +1,7 @@
 import type { AnnouncedTrack, FringeEvent } from "@roomisfull/conference/types";
 import { isWebUrl } from "@roomisfull/conference/utils/guards";
 import type { Person } from "../../types";
+import { constants } from "./constants";
 import type { VenueRoom } from "./schedule";
 import type {
 	PretalxConference,
@@ -14,7 +15,7 @@ function trackType(track: PretalxTrack) {
 		return "lightningtalk";
 	}
 
-	if (["maintrack", "devroom", "junior"].includes(track.type)) {
+	if (Object.hasOwn(constants.TYPES, track.type)) {
 		return track.type;
 	}
 
