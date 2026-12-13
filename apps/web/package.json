@@ -24,8 +24,8 @@
 		"db": "drizzle-kit",
 		"ui": "pnpm dlx shadcn@latest",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to ../cloudflare/state",
-		"db:migrate:prod": "wrangler d1 migrations apply DB --remote",
+		"db:migrate:local": "wrangler d1 migrations apply DB --local --env fosdem --persist-to ../cloudflare/state",
+		"db:migrate:prod": "wrangler d1 migrations apply DB --remote --env fosdem",
 		"deploy": "wrangler deploy",
 		"deploy:fosdem": "wrangler deploy --env fosdem"
 	},
