@@ -41,6 +41,7 @@ import {
 	TrendingUp,
 	TrendingDown,
 	Minus,
+	Zap,
 } from "lucide-react";
 
 const TwitterIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -200,4 +201,5 @@ export const Icons = {
 	trendingUp: TrendingUp,
 	trendingDown: TrendingDown,
 	minus: Minus,
+	zap: Zap,
 };

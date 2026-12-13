@@ -147,9 +147,7 @@ export function EventListItem({
 				}
 			: null,
 	].filter((meta) => meta !== null);
-	const hasStatusBadges = Boolean(
-		isLive || hasConflicts || showPinnedBadge || event.type === "lightningtalk",
-	);
+	const hasStatusBadges = Boolean(isLive || hasConflicts || showPinnedBadge);
 
 	const containerClass = clsx(
 		variant === "card"
@@ -168,9 +166,6 @@ export function EventListItem({
 			<div className="flex flex-1 flex-col gap-2 min-w-0">
 				{hasStatusBadges && (
 					<div className="flex flex-wrap items-start gap-2">
-						{event.type === "lightningtalk" && (
-							<Badge variant="secondary">Lightning talk</Badge>
-						)}
 						{isLive && (
 							<Badge
 								variant="destructive"
@@ -196,6 +191,18 @@ export function EventListItem({
 							>
 								{event.title}
 							</Link>
+							{event.type === "lightningtalk" && (
+								<span
+									className="ml-1.5 inline-flex align-middle text-amber-500 dark:text-amber-400"
+									title="Lightning talk"
+								>
+									<Icons.zap
+										className="h-4 w-4 fill-current"
+										aria-hidden="true"
+									/>
+									<span className="sr-only">Lightning talk</span>
+								</span>
+							)}
 						</div>
 						<div
 							className={clsx(
