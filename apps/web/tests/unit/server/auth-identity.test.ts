@@ -120,6 +120,7 @@ function user(id: number, email: string, isGuest: boolean): User {
 		setup_at: null,
 		terms_accepted_at: null,
 		bookmarks_visibility: "private",
+		year_in_review_visibility: "private",
 		is_guest: isGuest,
 	};
 }

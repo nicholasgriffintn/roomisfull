@@ -13,6 +13,7 @@ type YearInReviewProps = {
 	stats: UserConferenceStats | null | undefined;
 	user: User | null | undefined;
 	year: number;
+	isPublic?: boolean;
 };
 
 type ReviewTheme = {
@@ -35,7 +36,11 @@ function formatWatchTime(seconds: number): string {
 	return `${minutes} minutes`;
 }
 
-function getInsightMessage(stats: UserConferenceStats): string | null {
+function getInsightMessage(
+	stats: UserConferenceStats,
+	subject: string,
+	possessive: string,
+): string | null {
 	const eventsAttended = stats.events_attended ?? 0;
 	const eventsBookmarked = stats.events_bookmarked ?? 0;
 	const notesTaken = stats.notes_taken ?? 0;
@@ -46,34 +51,34 @@ function getInsightMessage(stats: UserConferenceStats): string | null {
 	if (tracksCovered > 0 && eventsAttended > 0) {
 		const avgPerTrack = Math.round(eventsAttended / tracksCovered);
 		if (avgPerTrack >= 3) {
-			return `You averaged ${avgPerTrack} events per track you explored`;
+			return `${subject} averaged ${avgPerTrack} events per track explored`;
 		}
 	}
 
 	if (notesTaken > 0 && eventsAttended > 0) {
 		const noteRate = (notesTaken / eventsAttended) * 100;
 		if (noteRate >= 75) {
-			return `You took notes on ${Math.round(noteRate)}% of attended events`;
+			return `${subject} took notes on ${Math.round(noteRate)}% of attended events`;
 		}
 	}
 
 	if (watchTimeSeconds > 3600) {
 		const hours = Math.floor(watchTimeSeconds / 3600);
 		if (hours >= 10) {
-			return `You watched ${hours} hours of ${conferenceConfig.name} content`;
+			return `${subject} watched ${hours} hours of ${conferenceConfig.name} content`;
 		}
 	}
 
 	if (eventsBookmarked > 0 && eventsAttended > 0) {
 		const completionRate = (eventsAttended / eventsBookmarked) * 100;
 		if (completionRate >= 90) {
-			return `You attended ${Math.round(completionRate)}% of your planned events`;
+			return `${subject} attended ${Math.round(completionRate)}% of ${possessive} planned events`;
 		}
 	}
 
 	if (eventsWatched > 0 && eventsAttended > 0) {
 		if (eventsWatched > eventsAttended) {
-			return `You watched ${eventsWatched - eventsAttended} more recordings than live events`;
+			return `${subject} watched ${eventsWatched - eventsAttended} more recordings than live events`;
 		}
 	}
 
@@ -94,22 +99,38 @@ function getReviewTheme(seed: string) {
 	return { theme, patternVariant };
 }
 
-export function YearInReview({ stats, user, year }: YearInReviewProps) {
+export function YearInReview({
+	stats,
+	user,
+	year,
+	isPublic = false,
+}: YearInReviewProps) {
+	const displayNameForEmptyState =
+		user?.name || user?.github_username || `${conferenceConfig.name} Attendee`;
+
 	if (!stats) {
 		return (
 			<div className="bg-gradient-to-br from-primary/10 to-primary/5 border rounded-xl p-8 text-center">
 				<Icons.calendar className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
 				<h3 className="text-xl font-semibold text-foreground mb-2">
-					Your {conferenceConfig.name} {year} Year in Review
+					{isPublic
+						? `${displayNameForEmptyState}'s ${conferenceConfig.name} ${year} Year in Review`
+						: `Your ${conferenceConfig.name} ${year} Year in Review`}
 				</h3>
-				<p className="text-muted-foreground mb-4">
-					Mark events as attended or watch recordings to build your year in
-					review
-				</p>
-				<p className="text-sm text-muted-foreground">
-					Your stats will appear here as you engage with {conferenceConfig.name}{" "}
-					content
-				</p>
+				{isPublic ? (
+					<p className="text-muted-foreground mb-4">No stats to show yet</p>
+				) : (
+					<>
+						<p className="text-muted-foreground mb-4">
+							Mark events as attended or watch recordings to build your year in
+							review
+						</p>
+						<p className="text-sm text-muted-foreground">
+							Your stats will appear here as you engage with{" "}
+							{conferenceConfig.name} content
+						</p>
+					</>
+				)}
 			</div>
 		);
 	}
@@ -127,7 +148,11 @@ export function YearInReview({ stats, user, year }: YearInReviewProps) {
 	const { theme, patternVariant } = getReviewTheme(seed);
 	const achievements = getAchievements(stats);
 	const earnedAchievements = achievements.filter((a) => a.earned);
-	const insightMessage = getInsightMessage(stats);
+	const insightMessage = getInsightMessage(
+		stats,
+		isPublic ? userName.split(" ")[0] || userName : "You",
+		isPublic ? "their" : "your",
+	);
 
 	return (
 		<div
@@ -242,8 +267,11 @@ export function YearInReview({ stats, user, year }: YearInReviewProps) {
 						/>
 					</div>
 					<p className="text-xs md:text-sm text-muted-foreground text-center">
-						You attended {stats.events_attended ?? 0} of{" "}
-						{stats.events_bookmarked ?? 0} bookmarked events
+						{isPublic
+							? `${userName.split(" ")[0] || userName} attended`
+							: "You attended"}{" "}
+						{stats.events_attended ?? 0} of {stats.events_bookmarked ?? 0}{" "}
+						bookmarked events
 					</p>
 				</div>
 

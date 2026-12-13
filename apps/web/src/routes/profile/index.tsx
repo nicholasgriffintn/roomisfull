@@ -10,6 +10,7 @@ import { constants } from "~/constants";
 import { useConferenceData } from "~/hooks/use-conference-data";
 import { BookmarksList } from "~/components/Bookmarks/BookmarksList";
 import { SetBookmarksVisability } from "~/components/Profile/SetBookmarksVisability";
+import { SetYearInReviewVisibility } from "~/components/Profile/SetYearInReviewVisibility";
 import { PushNotifications } from "~/components/PushNotifications";
 import { UpgradeNotice } from "~/components/shared/UpgradeNotice";
 import { buildHomeLink } from "~/lib/link-builder";
@@ -166,12 +167,20 @@ function ProfilePage() {
 								Your Bookmarks
 							</h2>
 							{!resolvedUser.is_guest && (
-								<SetBookmarksVisability
-									userId={profileIdentifier}
-									bookmarksVisibility={
-										resolvedUser.bookmarks_visibility ?? "private"
-									}
-								/>
+								<>
+									<SetBookmarksVisability
+										userId={profileIdentifier}
+										bookmarksVisibility={
+											resolvedUser.bookmarks_visibility ?? "private"
+										}
+									/>
+									<SetYearInReviewVisibility
+										userId={profileIdentifier}
+										yearInReviewVisibility={
+											resolvedUser.year_in_review_visibility ?? "private"
+										}
+									/>
+								</>
 							)}
 							<BookmarksList
 								bookmarks={resolvedBookmarks}

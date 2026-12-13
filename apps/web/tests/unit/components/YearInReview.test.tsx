@@ -46,6 +46,7 @@ const createUser = (overrides: Partial<User> = {}): User => {
     setup_at: null,
     terms_accepted_at: null,
     bookmarks_visibility: "private",
+    year_in_review_visibility: "private",
     is_guest: false,
     ...overrides,
   };
@@ -104,5 +105,25 @@ describe("YearInReview", () => {
     render(<YearInReview stats={stats} user={user} year={2024} />);
 
     expect(screen.getByText(/octocat/i)).toBeInTheDocument();
+  });
+
+  it("renders third-person copy on public profiles", () => {
+    const stats = createStats({ events_bookmarked: 10, events_attended: 8 });
+    render(
+      <YearInReview stats={stats} user={createUser()} year={2024} isPublic />,
+    );
+
+    expect(screen.getByText(/Test attended 8 of 10 bookmarked events/i)).toBeInTheDocument();
+    expect(screen.queryByText(/You attended 8 of 10/i)).not.toBeInTheDocument();
+  });
+
+  it("renders a public empty state without self-service copy", () => {
+    render(
+      <YearInReview stats={null} user={createUser()} year={2024} isPublic />,
+    );
+
+    expect(screen.getByText(/Test User's FOSDEM 2024 Year in Review/i)).toBeInTheDocument();
+    expect(screen.getByText(/No stats to show yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Mark events as attended/i)).not.toBeInTheDocument();
   });
 });

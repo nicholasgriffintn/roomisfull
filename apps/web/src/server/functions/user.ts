@@ -14,5 +14,6 @@ export const getUserDetails = createServerFn({
 			throw new Error("User not found");
 		}
 
-		return user;
+		// This endpoint is unauthenticated, so never expose the user's email.
+		return { ...user, email: null };
 	});

@@ -12,7 +12,8 @@ import {
 	findBookmarkById,
 	updateBookmark,
 } from "~/server/repositories/bookmark-repository";
-import type { UserConferenceStats } from "~/server/db/schema";
+import { findUserByUsername } from "~/server/repositories/user-repository";
+import type { User, UserConferenceStats } from "~/server/db/schema";
 
 export const getUserStats = createServerFn({
 	method: "GET",
@@ -26,6 +27,49 @@ export const getUserStats = createServerFn({
 
 		const stats = await findUserConferenceStats(user.id, ctx.data.year);
 		return stats ?? null;
+	});
+
+async function findPublicStatsUser(userId: string): Promise<User | undefined> {
+	const user = await findUserByUsername(userId);
+	if (!user) {
+		return undefined;
+	}
+
+	if (user.year_in_review_visibility !== "public") {
+		const caller = await getAuthUser();
+		if (caller?.id !== user.id) {
+			return undefined;
+		}
+	}
+
+	return user;
+}
+
+export const getPublicUserStats = createServerFn({
+	method: "GET",
+})
+	.validator((data: { userId: string; year: number }) => data)
+	.handler(async (ctx): Promise<UserConferenceStats | null> => {
+		const user = await findPublicStatsUser(ctx.data.userId);
+		if (!user) {
+			return null;
+		}
+
+		const stats = await findUserConferenceStats(user.id, ctx.data.year);
+		return stats ?? null;
+	});
+
+export const getPublicUserStatsHistory = createServerFn({
+	method: "GET",
+})
+	.validator((data: { userId: string }) => data)
+	.handler(async (ctx): Promise<UserConferenceStats[]> => {
+		const user = await findPublicStatsUser(ctx.data.userId);
+		if (!user) {
+			return [];
+		}
+
+		return findUserStatsAcrossYears(user.id);
 	});
 
 export const refreshUserStats = createServerFn({

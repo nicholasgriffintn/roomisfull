@@ -16,6 +16,10 @@ import { NotFound } from "~/components/shared/NotFound";
 import { getAllData } from "~/server/functions/schedule";
 import { getUserBookmarks } from "~/server/functions/bookmarks";
 import { getUserDetails } from "~/server/functions/user";
+import { getPublicUserStats } from "~/server/functions/user-stats";
+import { usePublicUserStats } from "~/hooks/use-user-stats";
+import { YearInReview } from "~/components/Profile/Analytics/YearInReview";
+import { useAuth } from "~/hooks/use-auth";
 import { useIsClient } from "~/hooks/use-is-client";
 import { pruneConferenceData } from "~/server/lib/schedule-prune";
 
@@ -68,16 +72,19 @@ export const Route = createFileRoute("/profile/$userId/")({
 				getUserDetails({ data: { userId } }),
 			]);
 
-			const serverBookmarks =
+			const [serverBookmarks, serverPublicStats] = await Promise.all([
 				user?.bookmarks_visibility === "public"
-					? await getUserBookmarks({ data: { year, userId } })
-					: [];
+					? getUserBookmarks({ data: { year, userId } })
+					: [],
+				getPublicUserStats({ data: { year, userId } }),
+			]);
 
 			return {
 				year,
 				scheduleData: pruneConferenceData(scheduleData, serverBookmarks),
 				user,
 				serverBookmarks,
+				serverPublicStats,
 				notFound: false,
 			};
 		} catch {
@@ -87,6 +94,7 @@ export const Route = createFileRoute("/profile/$userId/")({
 				scheduleData: pruneConferenceData(scheduleData, []),
 				user: null,
 				serverBookmarks: [],
+				serverPublicStats: null,
 				notFound: true,
 			};
 		}
@@ -100,6 +108,7 @@ function ProfilePage() {
 		scheduleData: serverConferenceSchedule,
 		user: serverUser,
 		serverBookmarks,
+		serverPublicStats,
 		notFound,
 	} = Route.useLoaderData();
 	const { tab: tabRaw, day, view } = Route.useSearch();
@@ -136,6 +145,22 @@ function ProfilePage() {
 		? serverConferenceSchedule
 		: scheduleData;
 
+	const { user: sessionUser } = useAuth();
+	const isOwner = Boolean(
+		resolvedUser && sessionUser && sessionUser.id === resolvedUser.id,
+	);
+	const isYearInReviewVisible =
+		Boolean(resolvedUser) &&
+		(isOwner || resolvedUser?.year_in_review_visibility === "public");
+	const { stats: publicStats } = usePublicUserStats({
+		userId: routeUserId,
+		year,
+		enabled: Boolean(user) && isYearInReviewVisible,
+		initialData: serverPublicStats ?? undefined,
+	});
+	const resolvedPublicStats =
+		publicStats !== null ? publicStats : serverPublicStats;
+
 	if (notFound) {
 		return <NotFound />;
 	}
@@ -161,6 +186,7 @@ function ProfilePage() {
 						<ConferenceBadge
 							user={resolvedUser}
 							conferenceYear={year}
+							stats={isYearInReviewVisible ? resolvedPublicStats : undefined}
 							isPublicPage
 						/>
 					</div>
@@ -199,6 +225,20 @@ function ProfilePage() {
 						</div>
 					)}
 				</div>
+
+				{isYearInReviewVisible && (
+					<section className="space-y-4">
+						<h2 className="text-2xl font-bold text-foreground">
+							Year in Review
+						</h2>
+						<YearInReview
+							stats={resolvedPublicStats}
+							user={resolvedUser}
+							year={year}
+							isPublic
+						/>
+					</section>
+				)}
 			</div>
 		</PageShell>
 	);
