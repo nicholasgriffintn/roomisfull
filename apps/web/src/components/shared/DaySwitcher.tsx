@@ -24,6 +24,7 @@ export function DaySwitcher({ days, dayId, dataSplitByDay }: DaySwitcherProps) {
 					<Link
 						key={dayItem.id}
 						to="."
+						resetScroll={false}
 						search={(prev) => ({ ...prev, day: String(dayItem.id) })}
 						disabled={!hasEvents}
 						className={cn(

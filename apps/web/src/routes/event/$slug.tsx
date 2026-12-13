@@ -23,6 +23,8 @@ import { useBookmark } from "~/hooks/use-bookmark";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { useIsClient } from "~/hooks/use-is-client";
 import { getEventBookmark } from "~/server/functions/bookmarks";
+import { getNotes } from "~/server/functions/notes";
+import type { Note } from "~/server/db/schema";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
 import { EventPlayerTestControls } from "~/components/Event/EventPlayer/EventPlayerTestControls";
@@ -74,6 +76,7 @@ export const Route = createFileRoute("/event/$slug")({
 				year,
 				isTest: true,
 				serverBookmark: null,
+				serverNotes: [] as Note[],
 			};
 		}
 
@@ -90,6 +93,15 @@ export const Route = createFileRoute("/event/$slug")({
 			console.warn("Failed to load bookmark:", error);
 		}
 
+		let serverNotes: Note[] = [];
+		try {
+			serverNotes = import.meta.env.SSR
+				? await getNotes({ data: { year, eventId: params.slug } })
+				: [];
+		} catch (error) {
+			console.warn("Failed to load notes:", error);
+		}
+
 		return {
 			schedule: {
 				event: schedule.events[params.slug],
@@ -101,6 +113,7 @@ export const Route = createFileRoute("/event/$slug")({
 			year,
 			isTest: false,
 			serverBookmark,
+			serverNotes,
 		};
 	},
 	head: ({ loaderData }) => ({
@@ -140,7 +153,8 @@ export const Route = createFileRoute("/event/$slug")({
 });
 
 function EventPage() {
-	const { schedule, year, isTest, serverBookmark } = Route.useLoaderData();
+	const { schedule, year, isTest, serverBookmark, serverNotes } =
+		Route.useLoaderData();
 	const isClient = useIsClient();
 	const headerSentinelRef = useRef<HTMLDivElement | null>(null);
 	const [showStickyTitle, setShowStickyTitle] = useState(false);
@@ -318,6 +332,7 @@ function EventPage() {
 					year={year}
 					referenceTime={isTest ? testReferenceTime : referenceTime}
 					persons={schedule.persons}
+					serverNotes={serverNotes}
 				/>
 			</div>
 		</PageShell>

@@ -35,6 +35,7 @@ import { pruneConferenceData } from "~/server/lib/schedule-prune";
 import { resolveTodayDayId } from "~/lib/dateTime";
 import { resolveBookmarkedEvents } from "~/lib/next-up";
 import { buildPersonalCalendar } from "~/lib/personal-calendar";
+import { parseAttendedFilter } from "~/lib/attended-filter";
 
 export const Route = createFileRoute("/bookmarks/")({
 	component: BookmarksHome,
@@ -43,11 +44,13 @@ export const Route = createFileRoute("/bookmarks/")({
 		day,
 		view,
 		tab,
+		attended,
 	}: {
 		year: number;
 		day?: string;
 		view?: string;
 		tab?: "all" | "tracks" | "events" | "watch-later";
+		attended?: string;
 	}) => ({
 		year:
 			(constants.AVAILABLE_YEARS.includes(year) && year) ||
@@ -55,6 +58,7 @@ export const Route = createFileRoute("/bookmarks/")({
 		day: day || undefined,
 		view: view || undefined,
 		tab: tab || undefined,
+		attended: parseAttendedFilter(attended),
 	}),
 	loaderDeps: ({ search: { year, day } }) => ({ year, day }),
 	loader: async ({ deps: { year, day } }) => {
@@ -90,7 +94,7 @@ function BookmarksHome() {
 		serverBookmarks,
 		scheduleData: serverConferenceSchedule,
 	} = Route.useLoaderData();
-	const { view, tab } = Route.useSearch();
+	const { view, tab, attended } = Route.useSearch();
 	const { user: serverUser } = useAuthSnapshot();
 	const { bookmarks, loading } = useBookmarks({
 		year,
@@ -287,6 +291,7 @@ function BookmarksHome() {
 					user={resolvedUser}
 					onCreateBookmark={handleCreateBookmark}
 					onToggleWatchLater={toggleWatchLater}
+					attendedFilter={attended ?? "all"}
 				/>
 			)}
 		</PageShell>

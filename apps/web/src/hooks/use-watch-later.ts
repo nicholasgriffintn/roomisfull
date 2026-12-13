@@ -9,10 +9,17 @@ import {
 	markAsWatched,
 	setPlaybackSpeed,
 } from "~/server/functions/watch-later";
+import { useAuth } from "~/hooks/use-auth";
+import {
+	enableSync,
+	findLocalBookmark,
+	updateLocalBookmark,
+} from "~/lib/localStorage";
 import { bookmarkQueryKeys } from "~/lib/query-keys";
 
 export function useWatchLater({ year }: { year: number }) {
 	const queryClient = useQueryClient();
+	const { user } = useAuth();
 	const toggleWatchLaterFn = useServerFn(toggleWatchLater);
 	const updateProgressFn = useServerFn(updateWatchProgress);
 	const markWatchedFn = useServerFn(markAsWatched);
@@ -20,24 +27,44 @@ export function useWatchLater({ year }: { year: number }) {
 
 	const localBookmarksKey = bookmarkQueryKeys.local(year);
 
+	const invalidateBookmarkQueries = async () => {
+		await queryClient.invalidateQueries({
+			predicate: (query) =>
+				Array.isArray(query.queryKey) &&
+				query.queryKey[0] === "bookmarks" &&
+				query.queryKey[1] === year,
+		});
+		await queryClient.invalidateQueries({ queryKey: localBookmarksKey });
+		window.dispatchEvent(new Event("bookmark-change"));
+	};
+
 	const toggleMutation = useMutation({
-		mutationFn: (bookmarkId: string) =>
-			toggleWatchLaterFn({ data: { bookmarkId } }),
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
+		mutationFn: async (bookmarkId: string) => {
+			const localBookmark = await findLocalBookmark(year, bookmarkId);
+
+			if (localBookmark) {
+				if (user?.id) {
+					enableSync();
+				}
+				const watchLater = localBookmark.watch_later !== true;
+				const saved = await updateLocalBookmark(localBookmark.id, {
+					watch_later: watchLater,
+				});
+				if (!saved) {
+					throw new Error("Bookmark unavailable on this device");
+				}
+				return watchLater;
+			}
+
+			const result = await toggleWatchLaterFn({
+				data: { bookmarkId },
 			});
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({ queryKey: localBookmarksKey });
+			if (result && !result.success) {
+				throw new Error(result.error);
+			}
+			return result?.data ?? null;
 		},
+		onSuccess: invalidateBookmarkQueries,
 	});
 
 	const updateProgressMutation = useMutation({
@@ -54,7 +81,7 @@ export function useWatchLater({ year }: { year: number }) {
 				data: { bookmarkId, progressSeconds, playbackSpeed },
 			}),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				predicate: (query) =>
 					Array.isArray(query.queryKey) &&
 					query.queryKey[0] === "bookmarks" &&
@@ -64,22 +91,30 @@ export function useWatchLater({ year }: { year: number }) {
 	});
 
 	const markWatchedMutation = useMutation({
-		mutationFn: (bookmarkId: string) => markWatchedFn({ data: { bookmarkId } }),
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({
-				predicate: (query) =>
-					Array.isArray(query.queryKey) &&
-					query.queryKey[0] === "bookmarks" &&
-					query.queryKey[1] === year,
-			});
-			queryClient.invalidateQueries({ queryKey: localBookmarksKey });
+		mutationFn: async (bookmarkId: string) => {
+			const localBookmark = await findLocalBookmark(year, bookmarkId);
+
+			if (localBookmark) {
+				if (user?.id) {
+					enableSync();
+				}
+				const saved = await updateLocalBookmark(localBookmark.id, {
+					watch_status: "watched",
+					last_watched_at: new Date().toISOString(),
+				});
+				if (!saved) {
+					throw new Error("Bookmark unavailable on this device");
+				}
+				return true;
+			}
+
+			const result = await markWatchedFn({ data: { bookmarkId } });
+			if (result && !result.success) {
+				throw new Error(result.error);
+			}
+			return result?.data ?? null;
 		},
+		onSuccess: invalidateBookmarkQueries,
 	});
 
 	const setSpeedMutation = useMutation({
@@ -91,7 +126,7 @@ export function useWatchLater({ year }: { year: number }) {
 			speed: string;
 		}) => setSpeedFn({ data: { bookmarkId, speed } }),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				predicate: (query) =>
 					Array.isArray(query.queryKey) &&
 					query.queryKey[0] === "bookmarks" &&

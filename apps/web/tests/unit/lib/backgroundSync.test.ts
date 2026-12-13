@@ -87,6 +87,47 @@ describe("background sync helpers", () => {
 		expect(removeFromSyncQueue).toHaveBeenCalledTimes(2);
 	});
 
+	it("sends watch later and attended fields when syncing a bookmark update", async () => {
+		getSyncQueue.mockResolvedValue([
+			{
+				id: "2024_talk",
+				type: "bookmark",
+				action: "update",
+				data: {
+					year: 2024,
+					type: "event",
+					slug: "talk",
+					status: "favourited",
+					serverId: "1_2024_talk",
+					watch_later: true,
+					watch_status: "watching",
+					attended: true,
+					attended_in_person: true,
+				},
+			},
+		]);
+
+		updateBookmark.mockResolvedValue({ success: true });
+
+		const result = await backgroundSync.syncBookmarksToServer();
+
+		expect(result.success).toBe(true);
+		expect(updateBookmark).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: {
+					id: "1_2024_talk",
+					updates: {
+						status: "favourited",
+						watch_later: true,
+						watch_status: "watching",
+						attended: true,
+						attended_in_person: true,
+					},
+				},
+			}),
+		);
+	});
+
 	it("collects bookmark sync errors", async () => {
 		getSyncQueue.mockResolvedValue([
 			{

@@ -13,6 +13,7 @@ import type { Event, ConferenceData, Person } from "~/types/conference";
 import { imageDetailsByType } from "~/conferences/presentation";
 import { specialRooms } from "~/conferences/presentation";
 import { EventContent } from "~/components/Event/EventContent";
+import type { Note } from "~/server/db/schema";
 
 type EventMainProps = {
 	event: Event;
@@ -20,6 +21,7 @@ type EventMainProps = {
 	year: number;
 	referenceTime?: Date;
 	persons?: Record<string, Person>;
+	serverNotes?: Note[];
 };
 
 const eventLayoutPanelIds = ["event-player-panel", "event-notes-panel"];
@@ -30,6 +32,7 @@ export function EventMain({
 	year,
 	referenceTime,
 	persons,
+	serverNotes,
 }: EventMainProps) {
 	const roomType = event.room?.[0];
 	const specialRoom = roomType && specialRooms[roomType];
@@ -72,7 +75,12 @@ export function EventMain({
 		</div>
 	);
 	const sidebar = (
-		<EventSidebar event={event} year={year} isMobile={isMobile} />
+		<EventSidebar
+			event={event}
+			year={year}
+			isMobile={isMobile}
+			serverNotes={serverNotes}
+		/>
 	);
 
 	return (

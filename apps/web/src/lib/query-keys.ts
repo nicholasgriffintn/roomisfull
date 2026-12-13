@@ -11,6 +11,15 @@ export const sessionQueryKeys = {
 	profile: (userId: number | string) => ["profile", userId],
 	userStats: ["user-stats"],
 	userStatsHisotry: ["user-stats-history"],
+	publicUserStats: (userId: string, year: number) => [
+		"public-user-stats",
+		userId,
+		year,
+	],
+	publicUserStatsHistory: (userId: string) => [
+		"public-user-stats-history",
+		userId,
+	],
 };
 
 export const bookmarkQueryKeys = {

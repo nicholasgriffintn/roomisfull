@@ -1,7 +1,9 @@
 import clsx from "clsx";
 
 import type { Event } from "~/types/conference";
+import type { Note } from "~/server/db/schema";
 import { useAuth } from "~/hooks/use-auth";
+import { useIsClient } from "~/hooks/use-is-client";
 import { EventNotes } from "~/components/Event/EventNotes";
 import { EventNotesMobile } from "~/components/Event/EventNotesMobile";
 import { useLoadingState } from "~/hooks/use-loading-state";
@@ -11,14 +13,17 @@ type EventSidebarProps = {
 	event: Event;
 	isMobile?: boolean;
 	year: number;
+	serverNotes?: Note[];
 };
 
 export function EventSidebar({
 	event,
 	isMobile = false,
 	year,
+	serverNotes,
 }: EventSidebarProps) {
 	const { loading } = useAuth();
+	const isClient = useIsClient();
 	const showLoading = useLoadingState(loading);
 
 	const sidebarClassName = clsx("h-full flex flex-col min-h-0", {
@@ -29,13 +34,7 @@ export function EventSidebar({
 	return (
 		<div className={sidebarClassName}>
 			<h2 className="text-xl font-medium mb-4 text-foreground">Notes</h2>
-			<noscript>
-				<div className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-					Notes are only available with JavaScript enabled. You can still browse
-					the event details and schedule.
-				</div>
-			</noscript>
-			<div className="js-required flex-1 flex flex-col min-h-0">
+			<div className="flex-1 flex flex-col min-h-0">
 				{showLoading ? (
 					<LoadingStateComponent
 						type="skeleton"
@@ -46,10 +45,19 @@ export function EventSidebar({
 					/>
 				) : (
 					<div className="flex-1 flex flex-col min-h-0">
-						{isMobile ? (
-							<EventNotesMobile event={event} year={year} />
+						{isMobile && isClient ? (
+							<EventNotesMobile
+								event={event}
+								year={year}
+								serverNotes={serverNotes}
+							/>
 						) : (
-							<EventNotes event={event} year={year} />
+							<EventNotes
+								event={event}
+								year={year}
+								serverNotes={serverNotes}
+								isMobile={isMobile}
+							/>
 						)}
 					</div>
 				)}

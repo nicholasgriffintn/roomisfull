@@ -14,6 +14,12 @@ import type { LocalBookmark } from "~/lib/localStorage";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { isEvent, isTrack } from "~/lib/type-guards";
 import { cn } from "~/lib/utils";
+import {
+	ATTENDED_FILTERS,
+	ATTENDED_FILTER_LABELS,
+	matchesAttendedFilter,
+	type AttendedFilter,
+} from "~/lib/attended-filter";
 
 const tabBaseClass =
 	"inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-all no-underline backdrop-blur-sm";
@@ -92,6 +98,7 @@ type BookmarksListProps = {
 	}) => void;
 	onToggleWatchLater?: (bookmarkId: string) => Promise<unknown>;
 	isProfilePage?: boolean;
+	attendedFilter?: AttendedFilter;
 };
 
 export function BookmarksList({
@@ -117,26 +124,42 @@ export function BookmarksList({
 	onCreateBookmark,
 	onToggleWatchLater,
 	isProfilePage = false,
+	attendedFilter,
 }: BookmarksListProps) {
+	const isAttendedFilterActive =
+		attendedFilter !== undefined && attendedFilter !== "all";
+	const filteredBookmarks = useMemo(() => {
+		if (!bookmarks || !isAttendedFilterActive) {
+			return bookmarks;
+		}
+		return bookmarks.filter((bookmark) =>
+			matchesAttendedFilter(bookmark, attendedFilter),
+		);
+	}, [bookmarks, attendedFilter, isAttendedFilterActive]);
+
 	const organizedBookmarks = useMemo(() => {
-		if (!bookmarks || bookmarks.length === 0) {
+		if (!filteredBookmarks || filteredBookmarks.length === 0) {
 			return {};
 		}
 
-		return organizeBookmarks(bookmarks);
-	}, [bookmarks]);
+		return organizeBookmarks(filteredBookmarks);
+	}, [filteredBookmarks]);
 
 	const bookmarkSnapshot = useMemo(
 		() =>
 			bookmarks?.map((bookmark) => ({
 				slug: bookmark.slug,
 				status: bookmark.status,
+				id: bookmark.serverId ?? bookmark.id,
+				serverId: bookmark.serverId,
+				watch_later:
+					"watch_later" in bookmark ? (bookmark.watch_later ?? null) : null,
 			})) || [],
 		[bookmarks],
 	);
 
 	const { tracks, events, conflicts } = useMemo(() => {
-		if (!bookmarks?.length || !scheduleData) {
+		if (!filteredBookmarks?.length || !scheduleData) {
 			return { tracks: [], events: [], conflicts: [] };
 		}
 
@@ -177,7 +200,13 @@ export function BookmarksList({
 			.sort(sortTracks);
 
 		return { tracks: formattedTracks, events: formattedEvents, conflicts };
-	}, [bookmarks, scheduleData, year, organizedBookmarks, showConflicts]);
+	}, [
+		filteredBookmarks,
+		scheduleData,
+		year,
+		organizedBookmarks,
+		showConflicts,
+	]);
 
 	const days = useMemo(
 		() => (scheduleData ? Object.values(scheduleData.days) : []),
@@ -202,6 +231,74 @@ export function BookmarksList({
 		}
 	};
 
+	const controls = (
+		<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+			<div className="flex flex-col gap-3">
+				<div className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-background/95 backdrop-blur-md p-1 text-muted-foreground md:w-auto border border-white/20 dark:border-white/10 shadow-lg shadow-black/5 dark:shadow-black/20">
+					{(
+						[
+							{
+								value: "all",
+								label: "All",
+								className: "hidden md:inline-flex",
+							},
+							{ value: "events", label: "Events", className: "flex-1" },
+							{ value: "tracks", label: "Tracks", className: "flex-1" },
+							{
+								value: "watch-later",
+								label: "Watch Later",
+								className: "flex-1",
+							},
+						] as const
+					).map((tabOption) => (
+						<Link
+							key={tabOption.value}
+							to="."
+							resetScroll={false}
+							search={(prev) => ({ ...prev, tab: tabOption.value })}
+							className={cn(
+								tabBaseClass,
+								tabOption.className,
+								tab === tabOption.value ? tabActiveClass : tabInactiveClass,
+							)}
+						>
+							{tabOption.label}
+						</Link>
+					))}
+				</div>
+				{attendedFilter !== undefined && (
+					<div className="inline-flex flex-wrap items-center gap-1">
+						<span className="text-xs text-muted-foreground mr-1">
+							Attended:
+						</span>
+						{ATTENDED_FILTERS.map((filter) => (
+							<Link
+								key={filter}
+								to="."
+								resetScroll={false}
+								search={(prev) => ({
+									...prev,
+									attended: filter === "all" ? undefined : filter,
+								})}
+								className={cn(
+									tabBaseClass,
+									"h-8 px-2 text-xs",
+									attendedFilter === filter ? tabActiveClass : tabInactiveClass,
+								)}
+								aria-current={attendedFilter === filter ? "true" : undefined}
+							>
+								{ATTENDED_FILTER_LABELS[filter]}
+							</Link>
+						))}
+					</div>
+				)}
+			</div>
+			{headerActions ? (
+				<div className="flex w-full justify-end md:w-auto">{headerActions}</div>
+			) : null}
+		</div>
+	);
+
 	if (loading || !scheduleData) {
 		return (
 			<LoadingState
@@ -224,11 +321,45 @@ export function BookmarksList({
 
 	if (tracks.length === 0 && events.length === 0) {
 		return (
-			<EmptyStateCard
-				title={emptyStateTitle}
-				description={emptyStateMessage}
-				className="my-6"
-			/>
+			<div className="space-y-6">
+				{controls}
+				{tab === "watch-later" ? (
+					<WatchLaterList
+						items={watchLaterItems || []}
+						scheduleData={scheduleData || null}
+						year={year}
+						loading={watchLaterLoading}
+						onToggleWatchLater={onToggleWatchLater || (async () => {})}
+						onMarkAsWatched={async () => {}}
+					/>
+				) : (
+					<EmptyStateCard
+						title={
+							isAttendedFilterActive && attendedFilter
+								? `No ${ATTENDED_FILTER_LABELS[attendedFilter].toLowerCase()} bookmarks`
+								: emptyStateTitle
+						}
+						description={
+							isAttendedFilterActive
+								? "None of your bookmarks match this attended status."
+								: emptyStateMessage
+						}
+						actions={
+							isAttendedFilterActive ? (
+								<Link
+									to="."
+									resetScroll={false}
+									search={(prev) => ({ ...prev, attended: undefined })}
+									className="text-sm text-primary hover:underline"
+								>
+									Show all bookmarks
+								</Link>
+							) : undefined
+						}
+						className="my-6"
+					/>
+				)}
+			</div>
 		);
 	}
 
@@ -236,59 +367,7 @@ export function BookmarksList({
 		<>
 			{bookmarks?.length ? (
 				<div className="space-y-6">
-					<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-						<div className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-background/95 backdrop-blur-md p-1 text-muted-foreground md:w-auto border border-white/20 dark:border-white/10 shadow-lg shadow-black/5 dark:shadow-black/20">
-							<Link
-								to="."
-								search={(prev) => ({ ...prev, tab: "all" })}
-								className={cn(
-									tabBaseClass,
-									"hidden md:inline-flex",
-									tab === "all" ? tabActiveClass : tabInactiveClass,
-								)}
-							>
-								All
-							</Link>
-							<Link
-								to="."
-								search={(prev) => ({ ...prev, tab: "events" })}
-								className={cn(
-									tabBaseClass,
-									"flex-1",
-									tab === "events" ? tabActiveClass : tabInactiveClass,
-								)}
-							>
-								Events
-							</Link>
-							<Link
-								to="."
-								search={(prev) => ({ ...prev, tab: "tracks" })}
-								className={cn(
-									tabBaseClass,
-									"flex-1",
-									tab === "tracks" ? tabActiveClass : tabInactiveClass,
-								)}
-							>
-								Tracks
-							</Link>
-							<Link
-								to="."
-								search={(prev) => ({ ...prev, tab: "watch-later" })}
-								className={cn(
-									tabBaseClass,
-									"flex-1",
-									tab === "watch-later" ? tabActiveClass : tabInactiveClass,
-								)}
-							>
-								Watch Later
-							</Link>
-						</div>
-						{headerActions ? (
-							<div className="flex w-full justify-end md:w-auto">
-								{headerActions}
-							</div>
-						) : null}
-					</div>
+					{controls}
 
 					<div>
 						{tracks.length > 0 && (

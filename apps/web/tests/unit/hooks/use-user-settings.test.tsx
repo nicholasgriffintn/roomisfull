@@ -10,18 +10,30 @@ vi.mock("@tanstack/react-start", () => ({
 
 const settingsMocks = vi.hoisted(() => ({
 	changeBookmarksVisibility: vi.fn(),
+	changeYearInReviewVisibility: vi.fn(),
 }));
 
 vi.mock("~/server/functions/settings", () => settingsMocks);
 
-import { changeBookmarksVisibility } from "~/server/functions/settings";
+import {
+	changeBookmarksVisibility,
+	changeYearInReviewVisibility,
+} from "~/server/functions/settings";
 
 const changeBookmarksVisibilityMock = vi.mocked(changeBookmarksVisibility);
+const changeYearInReviewVisibilityMock = vi.mocked(
+	changeYearInReviewVisibility,
+);
 
 describe("useUserSettings", () => {
 	beforeEach(() => {
 		changeBookmarksVisibilityMock.mockReset();
 		changeBookmarksVisibilityMock.mockResolvedValue({ success: true, data: true });
+		changeYearInReviewVisibilityMock.mockReset();
+		changeYearInReviewVisibilityMock.mockResolvedValue({
+			success: true,
+			data: true,
+		});
 	});
 
 	it("updates bookmarks visibility on the server", async () => {
@@ -36,6 +48,23 @@ describe("useUserSettings", () => {
 		});
 
 		expect(changeBookmarksVisibilityMock).toHaveBeenCalledWith({
+			data: { visibility: "public" },
+		});
+		queryClient.clear();
+	});
+
+	it("updates year in review visibility on the server", async () => {
+		const { wrapper, queryClient } = createQueryClientWrapper();
+		const { result } = renderHook(
+			() => useUserSettings({ userId: "user-1" }),
+			{ wrapper },
+		);
+
+		await act(async () => {
+			result.current.setYearInReviewVisibility({ visibility: "public" });
+		});
+
+		expect(changeYearInReviewVisibilityMock).toHaveBeenCalledWith({
 			data: { visibility: "public" },
 		});
 		queryClient.clear();

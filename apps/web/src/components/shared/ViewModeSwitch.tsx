@@ -44,6 +44,7 @@ export function ViewModeSwitch({ viewMode }: ViewModeSwitchProps) {
 				<Link
 					key={option.value}
 					to="."
+					resetScroll={false}
 					search={(prev) => ({ ...prev, view: option.value })}
 					className={cn(
 						baseButtonClass,

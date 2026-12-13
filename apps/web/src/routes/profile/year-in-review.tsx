@@ -85,6 +85,7 @@ function YearInReviewPage() {
 	const handleYearChange = (newYear: number) => {
 		navigate({
 			search: { year: newYear },
+			resetScroll: false,
 		});
 	};
 

@@ -15,9 +15,32 @@ import { normalizeServerActionResult } from "~/lib/backgroundSync/utils";
 import { generateBookmarkId } from "~/lib/bookmark-id";
 import { withBookmarkSyncLock } from "~/lib/backgroundSync/bookmarkSyncLock";
 
+const SYNCED_BOOKMARK_FIELDS = [
+	"priority",
+	"last_notification_sent_at",
+	"watch_later",
+	"watch_status",
+	"watch_progress_seconds",
+	"playback_speed",
+	"last_watched_at",
+	"attended",
+	"attended_at",
+	"attended_in_person",
+] as const;
+
+function getSyncedBookmarkUpdates(data: Record<string, unknown>) {
+	const updates: Record<string, unknown> = {};
+	for (const field of SYNCED_BOOKMARK_FIELDS) {
+		if (data[field] !== undefined) {
+			updates[field] = data[field];
+		}
+	}
+	return updates;
+}
+
 async function sendBookmark(item: SyncQueueItem, userId?: number) {
-	const { year, slug, type, serverId, priority, last_notification_sent_at } =
-		item.data;
+	const { year, slug, type, serverId } = item.data;
+	const syncedUpdates = getSyncedBookmarkUpdates(item.data);
 	const removing = item.action === "delete";
 	const status = removing ? "unfavourited" : item.data.status;
 	if (item.data.user_id && item.data.user_id !== userId) {
@@ -59,10 +82,7 @@ async function sendBookmark(item: SyncQueueItem, userId?: number) {
 		if (userId) {
 			id = generateBookmarkId(userId, year, slug);
 		}
-		if (
-			removing ||
-			(priority === undefined && last_notification_sent_at === undefined)
-		) {
+		if (removing || Object.keys(syncedUpdates).length === 0) {
 			return id;
 		}
 	}
@@ -77,10 +97,7 @@ async function sendBookmark(item: SyncQueueItem, userId?: number) {
 					id,
 					updates: {
 						status,
-						...(priority !== undefined && { priority }),
-						...(last_notification_sent_at !== undefined && {
-							last_notification_sent_at,
-						}),
+						...syncedUpdates,
 					},
 				},
 			}),

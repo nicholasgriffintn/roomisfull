@@ -169,6 +169,13 @@
       "when": 1786230455237,
       "tag": "0023_nosy_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797134440684,
+      "tag": "0024_cute_psylocke",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,43 @@ vi.mock("~/contexts/PlayerContext", () => playerModule);
 
 const usePlayerMock = vi.mocked(playerModule.usePlayer);
 
+const isClientModule = vi.hoisted(() => ({
+	useIsClient: vi.fn(() => true),
+}));
+
+vi.mock("~/hooks/use-is-client", () => isClientModule);
+
+const useIsClientMock = vi.mocked(isClientModule.useIsClient);
+
+const authSnapshotModule = vi.hoisted(() => ({
+	useAuthSnapshot: vi.fn(() => ({ user: { id: 1 } })),
+}));
+
+vi.mock("~/contexts/AuthSnapshotContext", () => authSnapshotModule);
+
+const useAuthSnapshotMock = vi.mocked(authSnapshotModule.useAuthSnapshot);
+
+vi.mock("@tanstack/react-router", async () => {
+	const React = await import("react");
+	void React;
+	return {
+		useRouterState: ({
+			select,
+		}: {
+			select: (state: {
+				location: { pathname: string; search: string };
+			}) => string;
+		}) =>
+			select({
+				location: { pathname: "/event/event-1", search: "?year=2024" },
+			}),
+	};
+});
+
+vi.mock("~/server/functions/notes", () => ({
+	createNoteFromForm: { url: "/_server/createNoteFromForm" },
+}));
+
 const baseEvent = {
 	id: "event-1",
 } as any;
@@ -35,6 +72,10 @@ describe("EventNotes", () => {
 		useNotesMock.mockReset();
 		toastMock.mockReset();
 		usePlayerMock.mockReset();
+		useIsClientMock.mockReset();
+		useIsClientMock.mockReturnValue(true);
+		useAuthSnapshotMock.mockReset();
+		useAuthSnapshotMock.mockReturnValue({ user: { id: 1 } } as any);
 		useNotesMock.mockReturnValue({
 			notes: [
 				{
@@ -109,5 +150,59 @@ describe("EventNotes", () => {
 		expect(toastMock).toHaveBeenCalledWith(
 			expect.objectContaining({ title: "Note saved" }),
 		);
+	});
+
+	it("renders a working form with server notes when JavaScript is disabled", () => {
+		useIsClientMock.mockReturnValue(false);
+		usePlayerMock.mockReturnValue({
+			videoRef: createRef<HTMLVideoElement>(),
+		} as any);
+
+		const { container } = render(
+			<EventNotes
+				year={2024}
+				event={baseEvent}
+				isMobile={false}
+				serverNotes={[
+					{
+						id: 7,
+						user_id: 1,
+						note: "Server-side note",
+						time: 120,
+						year: 2024,
+						slug: "event-1",
+						created_at: new Date().toISOString(),
+						updated_at: new Date().toISOString(),
+					},
+				]}
+			/>,
+		);
+
+		expect(screen.getByText("Server-side note")).toBeInTheDocument();
+
+		const form = container.querySelector("form");
+		expect(form).not.toBeNull();
+		expect(form).toHaveAttribute("method", "post");
+		expect(form).toHaveAttribute("action", "/_server/createNoteFromForm");
+		expect(container.querySelector('textarea[name="note"]')).not.toBeNull();
+		expect(
+			container.querySelector('input[name="eventId"]'),
+		).toHaveValue("event-1");
+		expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
+	});
+
+	it("disables the no-JavaScript form when signed out", () => {
+		useIsClientMock.mockReturnValue(false);
+		useAuthSnapshotMock.mockReturnValue({ user: null } as any);
+		usePlayerMock.mockReturnValue({
+			videoRef: createRef<HTMLVideoElement>(),
+		} as any);
+
+		render(<EventNotes year={2024} event={baseEvent} isMobile={false} />);
+
+		expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+		expect(
+			screen.getByText(/Sign in to save notes/i),
+		).toBeInTheDocument();
 	});
 });

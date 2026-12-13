@@ -201,29 +201,83 @@ export const updateBookmark = createServerFn({
 			"status",
 			"priority",
 			"last_notification_sent_at",
+			"watch_later",
+			"watch_status",
+			"watch_progress_seconds",
+			"playback_speed",
+			"last_watched_at",
+			"attended",
+			"attended_at",
+			"attended_in_person",
 		] as const;
 		type AllowedField = (typeof allowedFields)[number];
 		const safeUpdates: Partial<Pick<Bookmark, AllowedField>> = {};
 
+		const stringFields = new Set<AllowedField>([
+			"status",
+			"watch_status",
+			"playback_speed",
+		]);
+		const nullableStringFields = new Set<AllowedField>([
+			"last_notification_sent_at",
+			"last_watched_at",
+			"attended_at",
+		]);
+		const booleanFields = new Set<AllowedField>([
+			"watch_later",
+			"attended",
+			"attended_in_person",
+		]);
+		const numberFields = new Set<AllowedField>([
+			"priority",
+			"watch_progress_seconds",
+		]);
+		const watchStatuses = new Set(["unwatched", "watching", "watched"]);
+
 		for (const [key, value] of Object.entries(updates ?? {})) {
-			if (allowedFields.includes(key as AllowedField)) {
-				if (key === "status" && typeof value !== "string") {
-					return err(`Invalid type for ${key}: expected string`);
-				}
-				if (key === "priority" && value !== null && typeof value !== "number") {
-					return err(`Invalid type for ${key}: expected number or null`);
-				}
-				if (
-					key === "last_notification_sent_at" &&
-					value !== null &&
-					typeof value !== "string"
-				) {
-					return err(
-						`Invalid type for ${key}: expected ISO date string or null`,
-					);
-				}
-				(safeUpdates as Record<string, unknown>)[key] = value;
+			if (!allowedFields.includes(key as AllowedField)) {
+				continue;
 			}
+			const field = key as AllowedField;
+			if (
+				stringFields.has(field) &&
+				value !== null &&
+				typeof value !== "string"
+			) {
+				return err(`Invalid type for ${key}: expected string`);
+			}
+			if (field === "status" && value === null) {
+				return err(`Invalid type for ${key}: expected string`);
+			}
+			if (
+				field === "watch_status" &&
+				typeof value === "string" &&
+				!watchStatuses.has(value)
+			) {
+				return err(`Invalid value for ${key}`);
+			}
+			if (
+				nullableStringFields.has(field) &&
+				value !== null &&
+				typeof value !== "string"
+			) {
+				return err(`Invalid type for ${key}: expected ISO date string or null`);
+			}
+			if (
+				booleanFields.has(field) &&
+				value !== null &&
+				typeof value !== "boolean"
+			) {
+				return err(`Invalid type for ${key}: expected boolean`);
+			}
+			if (
+				numberFields.has(field) &&
+				value !== null &&
+				typeof value !== "number"
+			) {
+				return err(`Invalid type for ${key}: expected number or null`);
+			}
+			(safeUpdates as Record<string, unknown>)[key] = value;
 		}
 
 		if (Object.keys(safeUpdates).length === 0) {

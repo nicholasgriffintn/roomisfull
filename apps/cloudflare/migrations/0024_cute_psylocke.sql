@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `year_in_review_visibility` text DEFAULT 'private';

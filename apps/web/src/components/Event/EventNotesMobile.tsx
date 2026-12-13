@@ -11,13 +11,19 @@ import {
 	SheetTrigger,
 } from "~/components/ui/sheet";
 import type { Event } from "~/types/conference";
+import type { Note } from "~/server/db/schema";
 
 type EventNotesMobileProps = {
 	event: Event;
 	year: number;
+	serverNotes?: Note[];
 };
 
-export function EventNotesMobile({ event, year }: EventNotesMobileProps) {
+export function EventNotesMobile({
+	event,
+	year,
+	serverNotes,
+}: EventNotesMobileProps) {
 	return (
 		<Sheet>
 			<SheetTrigger asChild>
@@ -31,7 +37,12 @@ export function EventNotesMobile({ event, year }: EventNotesMobileProps) {
 					<SheetTitle>Notes</SheetTitle>
 				</SheetHeader>
 				<div className="mt-4 h-[calc(100vh-8rem)]">
-					<EventNotes event={event} year={year} isMobile={true} />
+					<EventNotes
+						event={event}
+						year={year}
+						isMobile={true}
+						serverNotes={serverNotes}
+					/>
 				</div>
 			</SheetContent>
 		</Sheet>
