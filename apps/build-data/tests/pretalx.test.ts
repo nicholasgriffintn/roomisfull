@@ -157,9 +157,9 @@ it("keeps track identity when talks change format and rooms change by day", asyn
 		type: "lightningtalk",
 		guid: "abc",
 		logoUrl: "https://pretalx.fosdem.org/logo.png",
-		calendarUrl:
-			"https://fosdem.org/2027/schedule/event/fosdem-2027-11714-web-history/calendar.ics",
 	});
+	expect(data.events["11714"].calendarUrl).toBeUndefined();
+	expect(data.conference.calendarUrl).toBeUndefined();
 	expect(data.tracks.archive).toMatchObject({
 		type: "devroom",
 		color: "#123456",

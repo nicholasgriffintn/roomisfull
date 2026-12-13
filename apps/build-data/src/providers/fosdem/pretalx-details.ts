@@ -34,7 +34,6 @@ export function readTrack(
 		type: trackType(track),
 		color: track.color,
 		url,
-		calendarUrl: `${url}calendar.ics`,
 	};
 }
 
@@ -64,7 +63,6 @@ export function readSpeaker(
 		name: speaker.name,
 		guid: speaker.guid,
 		url,
-		calendarUrl: `${url}calendar.ics`,
 		avatarUrl: speaker.avatar ?? undefined,
 		biography: speaker.biography ?? undefined,
 	};

@@ -20,7 +20,12 @@ describe("conference provider boundary", () => {
 		const data = await buildData({ year: "2027" }, example);
 		const put = vi.fn();
 		await uploadYearFiles(
-			{ head: vi.fn(), put },
+			{
+				head: vi.fn(),
+				put,
+				get: vi.fn().mockResolvedValue(null),
+				delete: vi.fn(),
+			},
 			data,
 			"2027",
 			{ info: vi.fn() },
@@ -32,17 +37,49 @@ describe("conference provider boundary", () => {
 		);
 		expect(buildFosdem).not.toHaveBeenCalled();
 		expect(put.mock.calls.map(([key]) => key).sort()).toEqual([
+			"example-2027-calendars.json",
 			"example-2027-core.json",
+			"example-2027-event-opening.ics",
 			"example-2027-events.json",
 			"example-2027-persons.json",
+			"example-2027-speaker-alex-example.ics",
+			"example-2027-track-community.ics",
 			"example-2027-tracks.json",
+			"example-2027.ics",
 			"example-2027.json",
 		]);
 		expect(
 			JSON.parse(
 				put.mock.calls.find(([key]) => key === "example-2027.json")[1],
 			),
-		).toEqual(schedule);
+		).toEqual({
+			...schedule,
+			conference: {
+				...schedule.conference,
+				calendarUrl: "https://data.example.org/example-2027.ics",
+			},
+			tracks: {
+				community: {
+					...schedule.tracks.community,
+					calendarUrl:
+						"https://data.example.org/example-2027-track-community.ics",
+				},
+			},
+			events: {
+				opening: {
+					...schedule.events.opening,
+					calendarUrl:
+						"https://data.example.org/example-2027-event-opening.ics",
+				},
+			},
+			persons: {
+				alex: {
+					...schedule.persons.alex,
+					calendarUrl:
+						"https://data.example.org/example-2027-speaker-alex-example.ics",
+				},
+			},
+		});
 		expect(getDataUrl(example, 2027)).toBe(
 			"https://data.example.org/example-2027.json",
 		);

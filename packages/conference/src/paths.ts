@@ -15,3 +15,19 @@ export function getDataUrl(
 ): string {
 	return `${config.dataUrl}/${getDataKey(config, year, section)}`;
 }
+
+export function getCalendarKey(
+	config: ConferenceConfig,
+	year: number | string,
+	section?: string,
+): string {
+	return `${config.dataPrefix}-${year}${section ? `-${section}` : ""}.ics`;
+}
+
+export function getCalendarUrl(
+	config: ConferenceConfig,
+	year: number | string,
+	section?: string,
+): string {
+	return `${config.dataUrl}/${getCalendarKey(config, year, section)}`;
+}

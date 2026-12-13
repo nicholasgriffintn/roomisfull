@@ -24,6 +24,8 @@ describe("build-data worker entrypoint", () => {
 	const makeR2 = () => ({
 		head: vi.fn().mockResolvedValue({}),
 		put: vi.fn(),
+		get: vi.fn().mockResolvedValue(null),
+		delete: vi.fn(),
 	});
 
 	afterEach(() => {

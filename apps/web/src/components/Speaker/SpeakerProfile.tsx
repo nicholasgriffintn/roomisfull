@@ -1,10 +1,7 @@
-import { getSpeakerProfileUrl } from "~/lib/link-builder";
 import { CalendarLinks } from "~/components/shared/CalendarLinks";
-import { Icons } from "~/components/shared/Icons";
 import { PageHeaderNavigation } from "~/components/shared/PageHeader";
 import { ScheduleImage } from "~/components/shared/ScheduleImage";
 import { ScheduleText } from "~/components/shared/ScheduleText";
-import { Button } from "~/components/ui/button";
 import type { Person } from "~/types/conference";
 
 type SpeakerProfileProps = {
@@ -13,23 +10,8 @@ type SpeakerProfileProps = {
 };
 
 function SpeakerActions({ person }: { person: Person }) {
-	const profileUrl = getSpeakerProfileUrl(person);
-
 	return (
 		<div className="col-span-full flex flex-wrap gap-2 empty:hidden max-[350px]:[&>*]:px-2">
-			{profileUrl && (
-				<Button asChild variant="secondary">
-					<a
-						href={profileUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="no-underline"
-					>
-						Speaker profile
-						<Icons.externalLink aria-hidden />
-					</a>
-				</Button>
-			)}
 			<CalendarLinks url={person.calendarUrl} subscribe />
 		</div>
 	);

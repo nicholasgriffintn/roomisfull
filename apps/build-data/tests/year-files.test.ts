@@ -28,7 +28,7 @@ describe("ensureYearFiles", () => {
     const logger = { info: vi.fn() };
 
     const template = await ensureYearFiles(
-      { head, put },
+      { head, put, get: vi.fn().mockResolvedValue(null), delete: vi.fn() },
       "2027",
       logger
     );

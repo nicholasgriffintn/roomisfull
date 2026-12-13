@@ -2,6 +2,7 @@ import type { ConferenceConfig } from "@roomisfull/conference/types";
 import { conferenceConfig } from "@roomisfull/conference";
 import { getDataKey } from "@roomisfull/conference/paths";
 import { createConferenceTemplate } from "./template";
+import { buildCalendarFiles, type CalendarFile } from "./calendar-files";
 import { createFosdemTemplate } from "../providers/fosdem/template";
 import type { BuildDataResult } from "../types";
 import { computeWeakEtag } from "../utils/hash";
@@ -12,6 +13,8 @@ type Logger = Pick<ReturnType<typeof createLogger>, "info">;
 interface YearFileBucket {
 	head(key: string): Promise<unknown | null>;
 	put(key: string, value: string, options?: R2PutOptions): Promise<unknown>;
+	get(key: string): Promise<{ text(): Promise<string> } | null>;
+	delete(key: string): Promise<unknown>;
 }
 
 interface YearFile {
@@ -111,6 +114,99 @@ const uploadYearFile = async (
 	});
 };
 
+const CALENDAR_UPLOAD_CONCURRENCY = 50;
+
+const readCalendarManifest = async (
+	bucket: YearFileBucket,
+	key: string,
+): Promise<Record<string, string>> => {
+	try {
+		const object = await bucket.get(key);
+		const text = await object?.text();
+
+		if (!text) {
+			return {};
+		}
+
+		const parsed: unknown = JSON.parse(text);
+		const files =
+			typeof parsed === "object" && parsed !== null
+				? (parsed as { files?: unknown }).files
+				: undefined;
+
+		if (typeof files !== "object" || files === null) {
+			return {};
+		}
+
+		return Object.fromEntries(
+			Object.entries(files).filter(
+				(entry): entry is [string, string] => typeof entry[1] === "string",
+			),
+		);
+	} catch {
+		return {};
+	}
+};
+
+const uploadCalendarFiles = async (
+	bucket: YearFileBucket,
+	files: CalendarFile[],
+	year: string,
+	logger: Logger,
+	config: ConferenceConfig,
+) => {
+	const manifestKey = getDataKey(config, year, "calendars");
+	const previous = await readCalendarManifest(bucket, manifestKey);
+	const current = new Set(files.map((file) => file.key));
+	const changed = files.filter((file) => previous[file.key] !== file.etag);
+	const removed = Object.keys(previous).filter((key) => !current.has(key));
+
+	for (
+		let index = 0;
+		index < changed.length;
+		index += CALENDAR_UPLOAD_CONCURRENCY
+	) {
+		const chunk = changed.slice(index, index + CALENDAR_UPLOAD_CONCURRENCY);
+		await Promise.all(
+			chunk.map((file) =>
+				bucket.put(file.key, file.content, {
+					httpMetadata: {
+						contentType: "text/calendar; charset=utf-8",
+						cacheControl: "public, max-age=600",
+					},
+					customMetadata: { year, etag: file.etag, type: "calendar" },
+				}),
+			),
+		);
+	}
+
+	for (const key of removed) {
+		await bucket.delete(key);
+	}
+
+	if (changed.length || removed.length || !Object.keys(previous).length) {
+		await bucket.put(
+			manifestKey,
+			JSON.stringify({
+				files: Object.fromEntries(files.map((file) => [file.key, file.etag])),
+			}),
+			{
+				httpMetadata: {
+					contentType: "application/json",
+					cacheControl: "public, max-age=600",
+				},
+				customMetadata: { year, type: "calendars" },
+			},
+		);
+	}
+
+	logger.info("Uploaded calendar files to R2", {
+		count: files.length,
+		changed: changed.length,
+		removed: removed.length,
+	});
+};
+
 export const uploadYearFiles = async (
 	bucket: YearFileBucket,
 	data: BuildDataResult,
@@ -118,6 +214,9 @@ export const uploadYearFiles = async (
 	logger: Logger,
 	config: ConferenceConfig = conferenceConfig,
 ) => {
+	const calendarFiles = await buildCalendarFiles(data, year, config);
+	await uploadCalendarFiles(bucket, calendarFiles, year, logger, config);
+
 	await Promise.all(
 		getYearFiles(data, year, config).map((file) =>
 			uploadYearFile(bucket, file, year, logger),
