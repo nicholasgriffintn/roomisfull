@@ -46,6 +46,8 @@ vi.mock("@tanstack/react-router", async () => {
 	const React = await import("react");
 	void React;
 	return {
+		Link: ({ children }: any) =>
+			React.createElement("a", { href: "/profile" }, children),
 		useRouterState: ({
 			select,
 		}: {
@@ -99,13 +101,7 @@ describe("EventNotes", () => {
 			videoRef,
 		} as any);
 
-		render(
-			<EventNotes
-				year={2024}
-				event={baseEvent}
-				isMobile={false}
-			/>,
-		);
+		render(<EventNotes year={2024} event={baseEvent} isMobile={false} />);
 
 		const timestampButton = screen.getByRole("button", { name: /@/i });
 		fireEvent.click(timestampButton);
@@ -129,13 +125,7 @@ describe("EventNotes", () => {
 			videoRef,
 		} as any);
 
-		render(
-			<EventNotes
-				year={2024}
-				event={baseEvent}
-				isMobile={false}
-			/>,
-		);
+		render(<EventNotes year={2024} event={baseEvent} isMobile={false} />);
 
 		const textarea = screen.getByLabelText(/Add a note/i);
 		fireEvent.change(textarea, { target: { value: "New note" } });
@@ -185,9 +175,9 @@ describe("EventNotes", () => {
 		expect(form).toHaveAttribute("method", "post");
 		expect(form).toHaveAttribute("action", "/_server/createNoteFromForm");
 		expect(container.querySelector('textarea[name="note"]')).not.toBeNull();
-		expect(
-			container.querySelector('input[name="eventId"]'),
-		).toHaveValue("event-1");
+		expect(container.querySelector('input[name="eventId"]')).toHaveValue(
+			"event-1",
+		);
 		expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
 	});
 
@@ -201,8 +191,6 @@ describe("EventNotes", () => {
 		render(<EventNotes year={2024} event={baseEvent} isMobile={false} />);
 
 		expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
-		expect(
-			screen.getByText(/Sign in to save notes/i),
-		).toBeInTheDocument();
+		expect(screen.getByText(/Sign in to save notes/i)).toBeInTheDocument();
 	});
 });

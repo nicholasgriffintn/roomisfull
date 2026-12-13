@@ -20,6 +20,8 @@ const localStorageMocks = vi.hoisted(() => ({
 	saveLocalNote: vi.fn(),
 	updateLocalNote: vi.fn(),
 	addToSyncQueue: vi.fn(),
+	encryptNoteContent: vi.fn(async (value: string) => value),
+	decryptNoteContent: vi.fn(async (value: string) => value),
 }));
 
 vi.mock("~/lib/localStorage", () => localStorageMocks);
@@ -36,7 +38,11 @@ vi.mock("~/hooks/use-auth", () => ({
 }));
 
 import { useAuth } from "~/hooks/use-auth";
-import { saveLocalNote, updateLocalNote, addToSyncQueue } from "~/lib/localStorage";
+import {
+	saveLocalNote,
+	updateLocalNote,
+	addToSyncQueue,
+} from "~/lib/localStorage";
 import { getNotes, createNote } from "~/server/functions/notes";
 
 const useAuthMock = vi.mocked(useAuth);
@@ -90,6 +96,8 @@ const authenticatedUser = {
 	bookmarks_visibility: "private",
 	year_in_review_visibility: "private",
 	is_guest: false,
+	notes_vault_key_id: null,
+	notes_vault_wrapped_key: null,
 };
 
 const event = {
@@ -124,14 +132,22 @@ describe("useNotes", () => {
 		addToSyncQueueMock.mockReset();
 		getNotesMock.mockReset();
 		createNoteMock.mockReset();
-			useAuthMock.mockReturnValue({ user: authenticatedUser, loading: false, logout: vi.fn() });
+		useAuthMock.mockReturnValue({
+			user: authenticatedUser,
+			loading: false,
+			logout: vi.fn(),
+		});
 		useLocalNotesMock.mockReturnValue({ notes: [localNote], loading: false });
 		getNotesMock.mockResolvedValue([serverNote]);
-		createNoteMock.mockResolvedValue({ success: true, data: true });
+		createNoteMock.mockResolvedValue({ success: true, data: 7 });
 	});
 
 	it("falls back to local notes when user is not authenticated", async () => {
-		useAuthMock.mockReturnValue({ user: null, loading: false, logout: vi.fn() });
+		useAuthMock.mockReturnValue({
+			user: null,
+			loading: false,
+			logout: vi.fn(),
+		});
 
 		const { wrapper, queryClient } = createQueryClientWrapper();
 		const { result } = renderHook(() => useNotes({ year: 2024, event }), {
@@ -153,9 +169,11 @@ describe("useNotes", () => {
 		});
 
 		await waitFor(() => {
-			expect(result.current.notes.some((note) => 'serverId' in note && note.serverId === 10)).toBe(
-				true,
-			);
+			expect(
+				result.current.notes.some(
+					(note) => "serverId" in note && note.serverId === 10,
+				),
+			).toBe(true);
 		});
 		queryClient.clear();
 	});

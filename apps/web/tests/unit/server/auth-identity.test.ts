@@ -122,5 +122,7 @@ function user(id: number, email: string, isGuest: boolean): User {
 		bookmarks_visibility: "private",
 		year_in_review_visibility: "private",
 		is_guest: isGuest,
+		notes_vault_key_id: null,
+		notes_vault_wrapped_key: null,
 	};
 }

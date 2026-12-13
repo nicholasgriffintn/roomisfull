@@ -1,14 +1,31 @@
 import { conferenceConfig } from "@roomisfull/conference";
 const DB_NAME = conferenceConfig.storage.offlineDatabase;
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 import { registerBackgroundSync } from "./backgroundSync/register";
 import { isValidNote } from "./type-guards";
+import {
+	createRecoveryCode,
+	decryptNoteText,
+	decodeVaultTransfer,
+	encryptNoteText,
+	generateDeviceKey,
+	generateVaultKey,
+	getEncryptedNoteKeyId,
+	isEncryptedNote,
+	unwrapVaultKeyWithDeviceKey,
+	unwrapVaultKeyWithRecoveryCode,
+	wrapVaultKeyWithDeviceKey,
+	wrapVaultKeyWithRecoveryCode,
+	encodeVaultTransfer,
+} from "./crypto/notes-vault";
+import { base64UrlToBytes, bytesToBase64Url } from "./base64";
 
 const STORE_NAMES = {
 	BOOKMARKS: "bookmarks",
 	NOTES: "notes",
 	SYNC_QUEUE: "sync_queue",
+	META: "meta",
 } as const;
 
 const SYNC_ENABLED_KEY = conferenceConfig.storage.syncKey;
@@ -58,6 +75,9 @@ async function openDatabase(): Promise<IDBDatabase | null> {
 				}
 				if (!db.objectStoreNames.contains(STORE_NAMES.SYNC_QUEUE)) {
 					db.createObjectStore(STORE_NAMES.SYNC_QUEUE, { keyPath: "id" });
+				}
+				if (!db.objectStoreNames.contains(STORE_NAMES.META)) {
+					db.createObjectStore(STORE_NAMES.META, { keyPath: "id" });
 				}
 			};
 
@@ -200,6 +220,246 @@ function validateNoteInput(
 
 	if (typeof note.note !== "string") {
 		throw new Error("Local note content is required");
+	}
+}
+
+const VAULT_DEVICE_KEY_META = "notesVaultDeviceKey";
+const VAULT_WRAPPED_META = "notesVaultWrapped";
+
+interface MetaRecord<T> {
+	id: string;
+	value: T;
+}
+
+interface StoredWrappedVault {
+	keyId: string;
+	iv: string;
+	ciphertext: string;
+}
+
+interface UnlockedVault {
+	keyId: string;
+	keyBytes: Uint8Array<ArrayBuffer>;
+}
+
+let unlockedVault: UnlockedVault | null = null;
+let vaultInitPromise: Promise<UnlockedVault | null> | null = null;
+let localMigrationPromise: Promise<void> | null = null;
+
+async function getMetaValue<T>(id: string): Promise<T | null> {
+	const record = await getFromStore<MetaRecord<T>>(STORE_NAMES.META, id);
+	return record?.value ?? null;
+}
+
+async function setMetaValue<T>(id: string, value: T): Promise<void> {
+	await putInStore<MetaRecord<T>>(STORE_NAMES.META, { id, value });
+}
+
+async function getOrCreateDeviceKey(): Promise<CryptoKey> {
+	const existing = await getMetaValue<CryptoKey>(VAULT_DEVICE_KEY_META);
+	if (existing && typeof existing === "object") {
+		return existing;
+	}
+	const deviceKey = await generateDeviceKey();
+	await setMetaValue(VAULT_DEVICE_KEY_META, deviceKey);
+	return deviceKey;
+}
+
+async function storeVaultForDevice(
+	keyId: string,
+	keyBytes: Uint8Array<ArrayBuffer>,
+): Promise<void> {
+	const deviceKey = await getOrCreateDeviceKey();
+	const wrapped = await wrapVaultKeyWithDeviceKey(deviceKey, keyBytes);
+	await setMetaValue<StoredWrappedVault>(VAULT_WRAPPED_META, {
+		keyId,
+		iv: bytesToBase64Url(wrapped.iv),
+		ciphertext: bytesToBase64Url(wrapped.ciphertext),
+	});
+	unlockedVault = { keyId, keyBytes: new Uint8Array(keyBytes) };
+}
+
+async function encryptExistingLocalNotes(): Promise<void> {
+	if (!unlockedVault) {
+		return;
+	}
+	const notes = await getAllFromStore<LocalNote>(STORE_NAMES.NOTES);
+	for (const note of notes) {
+		if (!isEncryptedNote(note.note)) {
+			const encrypted = await encryptNoteText(
+				unlockedVault.keyBytes,
+				unlockedVault.keyId,
+				note.note,
+			);
+			await putInStore(STORE_NAMES.NOTES, { ...note, note: encrypted });
+		}
+	}
+	const queue = await getAllFromStore<SyncQueueItem>(STORE_NAMES.SYNC_QUEUE);
+	for (const item of queue) {
+		if (item.type !== "note" || typeof item.data?.content !== "string") {
+			continue;
+		}
+		if (!isEncryptedNote(item.data.content)) {
+			const encrypted = await encryptNoteText(
+				unlockedVault.keyBytes,
+				unlockedVault.keyId,
+				item.data.content,
+			);
+			await putInStore(STORE_NAMES.SYNC_QUEUE, {
+				...item,
+				data: { ...item.data, content: encrypted, note: encrypted },
+			});
+		}
+	}
+}
+
+function migrateLocalNotesOnce(): Promise<void> {
+	if (!localMigrationPromise) {
+		localMigrationPromise = encryptExistingLocalNotes().catch((error) => {
+			localMigrationPromise = null;
+			console.error("Failed to encrypt existing local notes:", error);
+		});
+	}
+	return localMigrationPromise;
+}
+
+export async function ensureNotesVaultUnlocked(): Promise<UnlockedVault | null> {
+	if (unlockedVault) {
+		return unlockedVault;
+	}
+	if (!vaultInitPromise) {
+		vaultInitPromise = (async () => {
+			try {
+				const [deviceKey, wrapped] = await Promise.all([
+					getMetaValue<CryptoKey>(VAULT_DEVICE_KEY_META),
+					getMetaValue<StoredWrappedVault>(VAULT_WRAPPED_META),
+				]);
+				if (
+					!deviceKey ||
+					!wrapped?.keyId ||
+					!wrapped.iv ||
+					!wrapped.ciphertext
+				) {
+					return null;
+				}
+				const keyBytes = await unwrapVaultKeyWithDeviceKey(
+					deviceKey,
+					base64UrlToBytes(wrapped.iv),
+					base64UrlToBytes(wrapped.ciphertext),
+				);
+				unlockedVault = { keyId: wrapped.keyId, keyBytes };
+				await migrateLocalNotesOnce();
+				return unlockedVault;
+			} catch (error) {
+				console.error("Failed to unlock notes vault:", error);
+				return null;
+			} finally {
+				vaultInitPromise = null;
+			}
+		})();
+	}
+	return vaultInitPromise;
+}
+
+export function getUnlockedNotesVault(): UnlockedVault | null {
+	return unlockedVault;
+}
+
+export function lockNotesVault(): void {
+	if (unlockedVault) {
+		unlockedVault.keyBytes.fill(0);
+		unlockedVault = null;
+		localMigrationPromise = null;
+	}
+}
+
+export async function createNotesVault(): Promise<{
+	keyId: string;
+	recoveryCode: string;
+	wrappedForServer: string;
+	transferPayload: string;
+}> {
+	const { keyId, keyBytes } = generateVaultKey();
+	const recoveryCode = createRecoveryCode();
+	const wrappedForServer = await wrapVaultKeyWithRecoveryCode(
+		keyBytes,
+		recoveryCode,
+	);
+	await storeVaultForDevice(keyId, keyBytes);
+	await encryptExistingLocalNotes();
+	return {
+		keyId,
+		recoveryCode,
+		wrappedForServer,
+		transferPayload: encodeVaultTransfer(keyId, keyBytes),
+	};
+}
+
+export async function importNotesVaultFromRecoveryCode(
+	recoveryCode: string,
+	wrappedForServer: string,
+	expectedKeyId: string,
+): Promise<void> {
+	const keyBytes = await unwrapVaultKeyWithRecoveryCode(
+		wrappedForServer,
+		recoveryCode,
+	);
+	await storeVaultForDevice(expectedKeyId, keyBytes);
+	await encryptExistingLocalNotes();
+}
+
+export async function importNotesVaultFromTransfer(
+	payload: string,
+): Promise<void> {
+	const { keyId, keyBytes } = decodeVaultTransfer(payload);
+	await storeVaultForDevice(keyId, keyBytes);
+	await encryptExistingLocalNotes();
+}
+
+export async function getNotesVaultBackupSecrets(): Promise<{
+	transferPayload: string;
+	newRecoveryCode: string;
+	wrappedForServer: string;
+} | null> {
+	const vault = await ensureNotesVaultUnlocked();
+	if (!vault) {
+		return null;
+	}
+	const newRecoveryCode = createRecoveryCode();
+	const wrappedForServer = await wrapVaultKeyWithRecoveryCode(
+		vault.keyBytes,
+		newRecoveryCode,
+	);
+	return {
+		transferPayload: encodeVaultTransfer(vault.keyId, vault.keyBytes),
+		newRecoveryCode,
+		wrappedForServer,
+	};
+}
+
+export async function encryptNoteContent(plaintext: string): Promise<string> {
+	if (isEncryptedNote(plaintext)) {
+		return plaintext;
+	}
+	const vault = await ensureNotesVaultUnlocked();
+	if (!vault) {
+		return plaintext;
+	}
+	return encryptNoteText(vault.keyBytes, vault.keyId, plaintext);
+}
+
+export async function decryptNoteContent(value: string): Promise<string> {
+	if (!isEncryptedNote(value)) {
+		return value;
+	}
+	const vault = await ensureNotesVaultUnlocked();
+	if (!vault || getEncryptedNoteKeyId(value) !== vault.keyId) {
+		return value;
+	}
+	try {
+		return await decryptNoteText(vault.keyBytes, value);
+	} catch {
+		return value;
 	}
 }
 
@@ -445,7 +705,13 @@ export async function getLocalNotes(year?: number): Promise<LocalNote[]> {
 			}
 		}
 
-		return year ? validNotes.filter((n) => n.year === year) : validNotes;
+		const decrypted = await Promise.all(
+			validNotes.map(async (note) => ({
+				...note,
+				note: await decryptNoteContent(note.note),
+			})),
+		);
+		return year ? decrypted.filter((n) => n.year === year) : decrypted;
 	} catch (error) {
 		console.error("Error reading local notes:", error);
 		return [];
@@ -466,16 +732,20 @@ export async function saveLocalNote(
 		created_at: now,
 		updated_at: now,
 	};
+	const storedNote: LocalNote = {
+		...newNote,
+		note: await encryptNoteContent(newNote.note),
+	};
 
 	try {
-		await putInStore(STORE_NAMES.NOTES, newNote);
+		await putInStore(STORE_NAMES.NOTES, storedNote);
 
 		if (isSyncEnabled() && !skipSync) {
 			await addToSyncQueue({
 				id,
 				type: "note",
 				action: "create",
-				data: { ...newNote, content: newNote.note },
+				data: { ...storedNote, content: storedNote.note },
 				timestamp: now,
 			});
 		}
@@ -498,27 +768,34 @@ export async function updateLocalNote(
 			return null;
 		}
 
-		const updatedNote: LocalNote = {
+		const storedNote: LocalNote = {
 			...existing,
 			...updates,
+			note:
+				updates.note !== undefined
+					? await encryptNoteContent(updates.note)
+					: existing.note,
 			updated_at: new Date().toISOString(),
 		};
 
-		validateNoteInput(updatedNote);
+		validateNoteInput(storedNote);
 
-		await putInStore(STORE_NAMES.NOTES, updatedNote);
+		await putInStore(STORE_NAMES.NOTES, storedNote);
 
 		if (isSyncEnabled() && !skipSync) {
 			await addToSyncQueue({
 				id,
 				type: "note",
 				action: "update",
-				data: { ...updatedNote, content: updatedNote.note },
-				timestamp: updatedNote.updated_at ?? new Date().toISOString(),
+				data: { ...storedNote, content: storedNote.note },
+				timestamp: storedNote.updated_at ?? new Date().toISOString(),
 			});
 		}
 
-		return updatedNote;
+		return {
+			...storedNote,
+			note: await decryptNoteContent(storedNote.note),
+		};
 	} catch (error) {
 		console.error("Error updating local note:", error);
 		return null;

@@ -48,6 +48,8 @@ const createUser = (overrides: Partial<User> = {}): User => {
     bookmarks_visibility: "private",
     year_in_review_visibility: "private",
     is_guest: false,
+    notes_vault_key_id: null,
+    notes_vault_wrapped_key: null,
     ...overrides,
   };
 };

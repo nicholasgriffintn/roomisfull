@@ -4,6 +4,8 @@ const localStorageMocks = vi.hoisted(() => ({
 	getSyncQueue: vi.fn(),
 	removeFromSyncQueue: vi.fn(),
 	queueUnsyncedBookmarksForSync: vi.fn(),
+	encryptNoteContent: vi.fn(async (value: string) => value),
+	updateLocalNote: vi.fn(),
 }));
 
 const { getSyncQueue, removeFromSyncQueue, queueUnsyncedBookmarksForSync } =
@@ -159,7 +161,7 @@ describe("background sync helpers", () => {
 		deleteBookmark.mockResolvedValue({
 			success: false,
 			statusCode: 404,
-			error: "Bookmark not found"
+			error: "Bookmark not found",
 		});
 
 		const result = await backgroundSync.syncBookmarksToServer();
@@ -169,7 +171,6 @@ describe("background sync helpers", () => {
 		expect(result.errors).toEqual([]);
 		expect(removeFromSyncQueue).toHaveBeenCalledWith("2026_network");
 	});
-
 
 	it("synchronizes notes covering create, update, and delete", async () => {
 		getSyncQueue.mockResolvedValue([
@@ -218,7 +219,7 @@ describe("background sync helpers", () => {
 	it("registers background sync when service worker capabilities exist", async () => {
 		const register = vi.fn().mockResolvedValue(undefined);
 
-		class FakeServiceWorkerRegistration { }
+		class FakeServiceWorkerRegistration {}
 		// @ts-ignore
 		FakeServiceWorkerRegistration.prototype.sync = { register };
 
@@ -307,7 +308,12 @@ describe("background sync helpers", () => {
 				id: "bookmark1",
 				type: "bookmark",
 				action: "create",
-				data: { year: 2024, type: "event", slug: "talk1", status: "favourited" },
+				data: {
+					year: 2024,
+					type: "event",
+					slug: "talk1",
+					status: "favourited",
+				},
 			},
 			{
 				id: "note1",
@@ -340,7 +346,12 @@ describe("background sync helpers", () => {
 					id: "bookmark1",
 					type: "bookmark",
 					action: "create",
-					data: { year: 2024, type: "event", slug: "talk1", status: "favourited" },
+					data: {
+						year: 2024,
+						type: "event",
+						slug: "talk1",
+						status: "favourited",
+					},
 				},
 			])
 			.mockRejectedValueOnce(new Error("bookmark failed"))

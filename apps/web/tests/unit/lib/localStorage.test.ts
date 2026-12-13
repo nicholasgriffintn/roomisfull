@@ -316,3 +316,121 @@ describe("local storage helpers", () => {
 		consoleWarnSpy.mockRestore();
 	});
 });
+
+describe("notes vault at rest", () => {
+	let vaultStorage: typeof import("~/lib/localStorage");
+
+	beforeEach(async () => {
+		vaultStorage = await import("~/lib/localStorage");
+	});
+
+	it("stores ciphertext in IndexedDB and the sync queue, reads back plaintext", async () => {
+		const {
+			createNotesVault,
+			enableSync,
+			saveLocalNote: save,
+			getLocalNotes: getNotes,
+			getSyncQueue,
+		} = vaultStorage;
+		enableSync();
+		const created = await createNotesVault();
+		expect(created.recoveryCode).toBeTruthy();
+		expect(created.wrappedForServer).toContain("rif.wrap.v1.");
+
+		const saved = await save(
+			{ year: 2024, slug: "event-1", note: "secret note text" },
+			false,
+		);
+		expect(saved.note).toBe("secret note text");
+
+		const rawStored = context.stores.notes.get(saved.id);
+		expect(rawStored.note).toMatch(/^rif\.notes\.v1\./);
+		expect(rawStored.note).not.toContain("secret note text");
+
+		const queueItems = await getSyncQueue();
+		expect(queueItems).toHaveLength(1);
+		expect(queueItems[0].data.content).toMatch(/^rif\.notes\.v1\./);
+
+		const notes = await getNotes(2024);
+		expect(notes).toHaveLength(1);
+		expect(notes[0].note).toBe("secret note text");
+	});
+
+	it("migrates plaintext notes saved before the vault existed", async () => {
+		const { createNotesVault, getLocalNotes: getNotes } = vaultStorage;
+		const legacy = {
+			id: "2024_legacy-event_1",
+			year: 2024,
+			slug: "legacy-event",
+			note: "written before encryption",
+			created_at: new Date().toISOString(),
+			updated_at: new Date().toISOString(),
+		};
+		context.stores.notes.set(legacy.id, legacy);
+
+		await createNotesVault();
+
+		expect(context.stores.notes.get(legacy.id)?.note).toMatch(
+			/^rif\.notes\.v1\./,
+		);
+		const notes = await getNotes(2024);
+		expect(notes.find((note) => note.id === legacy.id)?.note).toBe(
+			"written before encryption",
+		);
+	});
+
+	it("restores access with the recovery code after locking", async () => {
+		const {
+			createNotesVault,
+			saveLocalNote: save,
+			getLocalNotes: getNotes,
+			lockNotesVault,
+			importNotesVaultFromRecoveryCode,
+		} = vaultStorage;
+		const created = await createNotesVault();
+		const saved = await save({
+			year: 2025,
+			slug: "event-2",
+			note: "recovery check",
+		});
+		expect(context.stores.notes.get(saved.id)?.note).toMatch(
+			/^rif\.notes\.v1\./,
+		);
+
+		lockNotesVault();
+		await importNotesVaultFromRecoveryCode(
+			created.recoveryCode,
+			created.wrappedForServer,
+			created.keyId,
+		);
+
+		const notes = await getNotes(2025);
+		expect(notes.find((note) => note.id === saved.id)?.note).toBe(
+			"recovery check",
+		);
+	});
+
+	it("imports a vault from a transfer payload", async () => {
+		const {
+			createNotesVault,
+			saveLocalNote: save,
+			getLocalNotes: getNotes,
+			lockNotesVault,
+			importNotesVaultFromTransfer,
+		} = vaultStorage;
+		const created = await createNotesVault();
+		lockNotesVault();
+		await importNotesVaultFromTransfer(created.transferPayload);
+
+		const saved = await save({
+			year: 2026,
+			slug: "event-3",
+			note: "transfer check",
+		});
+		expect(context.stores.notes.get(saved.id)?.note).toMatch(
+			new RegExp(`^rif\\.notes\\.v1\\.${created.keyId}\\.`),
+		);
+		const notes = await getNotes(2026);
+		expect(notes[0]?.note).toBe("transfer check");
+	});
+});
