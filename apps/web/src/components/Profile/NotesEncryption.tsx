@@ -115,10 +115,7 @@ export function NotesEncryption() {
 
 	return (
 		<section className="space-y-4">
-			<h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-				<Lock className="h-5 w-5" />
-				Notes encryption
-			</h2>
+			<h2 className="text-2xl font-bold text-foreground">Notes encryption</h2>
 
 			{recoveryCode && !pendingSetup && (
 				<div className="space-y-2 rounded-lg border p-4">
@@ -352,8 +349,8 @@ export function NotesEncryption() {
 							</>
 						) : (
 							<Button
-								variant="ghost"
-								className="text-destructive hover:text-destructive"
+								variant="outline"
+								className="text-destructive border-destructive/40 hover:text-destructive"
 								onClick={() => setResetArmed(true)}
 							>
 								Reset encryption key...
