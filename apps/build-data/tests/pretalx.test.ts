@@ -75,6 +75,7 @@ it("imports the published Pretalx schedule with local times and stable links", a
 	expect(result.events["11715"].streams).toEqual([]);
 	expect(result.persons?.ABC123).toMatchObject({
 		slug: "abc123",
+		url: "https://fosdem.org/2027/schedule/speaker/abc123/",
 		biography: "Archivist",
 	});
 	expect(result.tracks.archive).toMatchObject({

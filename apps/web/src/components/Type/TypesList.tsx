@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-
+import { FeaturedConferenceImage } from "~/components/shared/FeaturedConferenceImage";
+import { Button } from "~/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -8,143 +9,127 @@ import {
 	CardHeader,
 	CardTitle,
 } from "~/components/ui/card";
-import { Button } from "~/components/ui/button";
-import { FeaturedConferenceImage } from "~/components/shared/FeaturedConferenceImage";
-import { constants } from "~/constants";
-import type { TypeIds, Track } from "~/types/conference";
 import {
-	typeDescriptions,
 	imageDetailsByType,
+	typeDescriptions,
 } from "~/conferences/presentation";
+import { constants } from "~/constants";
+import type { Track, TypeData } from "~/types/conference";
 
 type TypesListProps = {
-	types: {
-		[key: string]: {
-			id: TypeIds;
-			name: string;
-			trackCount: number;
-		};
-	};
+	types: Record<string, Pick<TypeData, "id" | "name" | "trackCount">>;
 	tracks?: Record<string, Track>;
+	year?: number;
+	fringeCount?: number;
 };
 
-export function TypesList({ types, tracks }: TypesListProps) {
-	const typeKeys = Object.keys(types);
+type CategoryCardProps = {
+	id: string;
+	name: string;
+	count: string;
+	year: number;
+	track?: Track;
+	priority?: boolean;
+};
 
-	const getSingleTrackForType = (typeId: string): Track | undefined => {
-		if (!tracks || typeId === "lightningtalk") {
-			return undefined;
-		}
-
-		const tracksForType = Object.values(tracks).filter(
-			(track) => track.type === typeId,
-		);
-		return tracksForType.length === 1 ? tracksForType[0] : undefined;
+function CategoryCard({
+	id,
+	name,
+	count,
+	year,
+	track,
+	priority,
+}: CategoryCardProps) {
+	const to = track ? "/track/$slug" : "/type/$slug";
+	const target = id === "fringe" ? "/fringe" : to;
+	const params = { slug: track?.id ?? id };
+	const search = {
+		year,
+		day: undefined,
+		view: undefined,
+		sortFavourites: undefined,
 	};
 
 	return (
+		<li className="w-full px-0 md:w-1/2 lg:w-1/3 md:px-1 lg:px-4">
+			<Card className="flex h-full flex-col lg:max-w-md w-full rounded-none border-x-0 border-b-0 shadow-none md:rounded-lg md:border md:shadow-sm">
+				<CardHeader>
+					<CardTitle>
+						<Link
+							to={target}
+							params={params}
+							search={search}
+							className="no-underline"
+						>
+							{name}
+						</Link>
+					</CardTitle>
+					<CardDescription className="text-xs">{count}</CardDescription>
+				</CardHeader>
+				<CardContent className="w-full">
+					{imageDetailsByType[id] && (
+						<div className="min-h-[151px] bg-muted rounded-md mb-4">
+							<FeaturedConferenceImage
+								type={id}
+								size="featured"
+								className="w-full rounded-md"
+								loading={priority ? "eager" : "lazy"}
+								fetchPriority={priority ? "high" : "auto"}
+								decoding="async"
+								showCaptionOnHover
+							/>
+						</div>
+					)}
+					{typeDescriptions[id] && (
+						<p className="text-sm">{typeDescriptions[id]}</p>
+					)}
+				</CardContent>
+				<CardFooter className="mt-auto">
+					<Button variant="secondary" asChild className="w-full no-underline">
+						<Link to={target} params={params} search={search}>
+							View {name}
+						</Link>
+					</Button>
+				</CardFooter>
+			</Card>
+		</li>
+	);
+}
+
+export function TypesList({
+	types,
+	tracks = {},
+	year = constants.DEFAULT_YEAR,
+	fringeCount = 0,
+}: TypesListProps) {
+	const allTracks = Object.values(tracks);
+
+	return (
 		<ul className="flex flex-wrap gap-y-3 md:gap-y-4 -mx-4 md:-mx-1 lg:-mx-4">
-			{typeKeys.map((typeKey: string, index: number) => {
-				const isLikelyLcpImage = index === 0;
+			{Object.values(types).map(({ id, name, trackCount }, index) => {
+				const matches = allTracks.filter((track) => track.type === id);
+				const singleTrack = id !== "lightningtalk" && matches.length === 1;
+
 				return (
-					<li
-						key={types[typeKey].id}
-						className="w-full px-0 md:w-1/2 lg:w-1/3 md:px-1 lg:px-4"
-					>
-						<Card className="lg:max-w-md w-full rounded-none border-x-0 border-b-0 shadow-none md:rounded-lg md:border md:shadow-sm">
-							<CardHeader>
-								<CardTitle>
-									{(() => {
-										const singleTrack = getSingleTrackForType(
-											types[typeKey].id,
-										);
-										return singleTrack ? (
-											<Link
-												search={(prev: any) => ({
-													...prev,
-													year: prev.year || constants.DEFAULT_YEAR,
-													day: prev.day || undefined,
-												})}
-												to="/track/$slug"
-												params={{ slug: singleTrack.id }}
-												className="no-underline"
-											>
-												{types[typeKey].name}
-											</Link>
-										) : (
-											<Link
-												search={(prev: any) => ({
-													...prev,
-													year: prev.year || constants.DEFAULT_YEAR,
-													day: prev.day || undefined,
-												})}
-												to="/type/$slug"
-												params={{ slug: types[typeKey].id }}
-												className="no-underline"
-											>
-												{types[typeKey].name}
-											</Link>
-										);
-									})()}
-								</CardTitle>
-								<CardDescription>
-									<div className="flex flex-row">
-										<span className="text-xs">
-											{types[typeKey].trackCount} TRACKS
-										</span>
-									</div>
-								</CardDescription>
-							</CardHeader>
-							<CardContent className="w-full">
-								{imageDetailsByType[types[typeKey].id] && (
-									<div className="min-h-[151px] bg-muted rounded-md mb-4">
-										<FeaturedConferenceImage
-											type={types[typeKey].id}
-											size="featured"
-											className="w-full rounded-md"
-											loading={isLikelyLcpImage ? "eager" : "lazy"}
-											fetchPriority={isLikelyLcpImage ? "high" : "auto"}
-											decoding="async"
-											showCaptionOnHover
-										/>
-									</div>
-								)}
-								{typeDescriptions[typeKey] && (
-									<p className="text-sm">{typeDescriptions[typeKey]}</p>
-								)}
-							</CardContent>
-							<CardFooter>
-								{(() => {
-									const singleTrack = getSingleTrackForType(types[typeKey].id);
-									return (
-										<Button
-											variant="secondary"
-											asChild
-											className="w-full no-underline"
-										>
-											<Link
-												search={(prev: any) => ({
-													...prev,
-													year: prev.year || constants.DEFAULT_YEAR,
-													day: prev.day || undefined,
-												})}
-												to={singleTrack ? "/track/$slug" : "/type/$slug"}
-												params={{
-													slug: singleTrack
-														? singleTrack.id
-														: types[typeKey].id,
-												}}
-											>
-												View {types[typeKey].name ?? "Tracks"}
-											</Link>
-										</Button>
-									);
-								})()}
-							</CardFooter>
-						</Card>
-					</li>
+					<CategoryCard
+						key={id}
+						id={id}
+						name={name}
+						count={`${trackCount} ${trackCount === 1 ? "TRACK" : "TRACKS"}`}
+						year={year}
+						track={singleTrack ? matches[0] : undefined}
+						priority={index === 0}
+					/>
 				);
 			})}
+			{fringeCount > 0 && (
+				<CategoryCard
+					id="fringe"
+					name="Fringe events"
+					count={`${fringeCount} ${fringeCount === 1 ? "EVENT" : "EVENTS"}`}
+					year={year}
+				/>
+			)}
 		</ul>
 	);
 }

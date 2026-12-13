@@ -5,6 +5,10 @@ import { fosdemTypeDescriptions } from "./fosdem/type-descriptions";
 import { fosdemSpecialRooms } from "./fosdem/special-rooms";
 
 interface ImageDetails {
+	src?: string;
+	fullSrc?: string;
+	author?: string;
+	licenseUrl?: string;
 	alt: string;
 	license: string;
 	original: string;

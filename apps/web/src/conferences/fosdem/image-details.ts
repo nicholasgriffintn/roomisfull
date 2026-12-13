@@ -33,4 +33,25 @@ export const fosdemImageDetails = {
 			"https://commons.wikimedia.org/wiki/File:2024-02-03_FOSDEM_064.jpg",
 		changes: "Cropped the image to a new ratio, part of the image was cut off.",
 	},
+	fringe: {
+		src: "/images/fosdem-fringe.webp",
+		alt: "Brussels Grand Place in the evening",
+		author: "Phi",
+		license: "CC0 1.0",
+		licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+		original:
+			"https://commons.wikimedia.org/wiki/File:Grand_Place_Nordseite_am_Abend.jpg",
+		changes: "Resized and converted to WebP.",
+	},
+	junior: {
+		fullSrc: "/images/fosdem-junior-full.webp",
+		src: "/images/fosdem-junior.webp",
+		alt: "Children learning Scratch at a programming workshop",
+		author: "Jason.themade",
+		license: "CC BY-SA 4.0",
+		licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+		original:
+			"https://commons.wikimedia.org/wiki/File:The_MADE_Scratch_Workshop.jpg",
+		changes: "Resized and converted to WebP.",
+	},
 };

@@ -10,7 +10,8 @@ function InlineText({ text }: { text: string }) {
 					key={part.offset}
 					href={part.href}
 					className="underline"
-					rel="noreferrer"
+					target="_blank"
+					rel="noopener noreferrer"
 				>
 					{part.text}
 				</a>

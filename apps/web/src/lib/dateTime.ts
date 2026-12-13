@@ -25,6 +25,18 @@ export function createStandardDate(date: Date | string | number) {
 	);
 }
 
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "short",
+});
+
+export function formatDateRange(start: string, end: string) {
+	return shortDate.formatRange(
+		createStandardDate(start),
+		createStandardDate(end),
+	);
+}
+
 export function formatDay(date: string) {
 	return createStandardDate(date).toLocaleDateString("en-GB", {
 		weekday: "long",

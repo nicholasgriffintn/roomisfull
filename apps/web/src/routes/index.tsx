@@ -1,4 +1,4 @@
-import { ScheduleExtras } from "~/components/shared/ScheduleExtras";
+import { CalendarLinks } from "~/components/shared/CalendarLinks";
 import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -80,7 +80,10 @@ function Home() {
 				text={`${schedule.conference.city} / ${schedule.conference.start} - ${schedule.conference.end}`}
 				year={year}
 			>
-				<YearSelector id="header-year-select" />
+				<div className="flex flex-wrap items-center gap-4">
+					<YearSelector id="header-year-select" />
+					<CalendarLinks url={schedule.conference.calendarUrl} subscribe />
+				</div>
 			</PageHeader>
 
 			{!schedule.types || Object.keys(schedule.types).length === 0 ? (
@@ -95,16 +98,12 @@ function Home() {
 						year={year}
 					/>
 
-					{schedule.types ? (
-						<TypesList types={schedule.types} tracks={schedule.tracks} />
-					) : (
-						<EmptyStateCard
-							title="No schedule data yet"
-							description="We couldn't load tracks and types for this year. Please check back shortly."
-						/>
-					)}
-
-					<ScheduleExtras conference={schedule.conference} />
+					<TypesList
+						types={schedule.types}
+						tracks={schedule.tracks}
+						year={year}
+						fringeCount={schedule.conference.fringe?.length}
+					/>
 
 					<div className="w-full rounded-xl border-2 border-dotted border-border bg-muted/30 p-6 shadow-sm md:p-8">
 						<div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">

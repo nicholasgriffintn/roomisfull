@@ -39,10 +39,16 @@ export function FeaturedConferenceImage({
 		return null;
 	}
 
+	const localImage = size === "full" ? imageDetails.fullSrc : imageDetails.src;
+	const src =
+		localImage ??
+		imageDetails.src ??
+		`/fosdem/images/fosdem/${size}/${type}.png`;
+
 	if (!displayCaption) {
 		return (
 			<Image
-				src={`/fosdem/images/fosdem/${size}/${type}.png`}
+				src={src}
 				alt={imageDetails.alt}
 				loading={loading}
 				width={dimensions.width}
@@ -60,7 +66,7 @@ export function FeaturedConferenceImage({
 			onMouseLeave={() => setIsHovered(false)}
 		>
 			<Image
-				src={`/fosdem/images/fosdem/${size}/${type}.png`}
+				src={src}
 				alt={imageDetails.alt}
 				loading={loading}
 				width={dimensions.width}
@@ -77,7 +83,15 @@ export function FeaturedConferenceImage({
 			>
 				<span className="block mb-2">Image details: {imageDetails.alt}</span>
 				<span className="text-xs block">
-					Licensed under {imageDetails.license} •{" "}
+					{imageDetails.author && <span>{imageDetails.author} · </span>}
+					{imageDetails.licenseUrl ? (
+						<a href={imageDetails.licenseUrl} target="_blank" rel="noreferrer">
+							{imageDetails.license}
+						</a>
+					) : (
+						<span>Licensed under {imageDetails.license}</span>
+					)}{" "}
+					•{" "}
 					<a
 						href={imageDetails.original}
 						target="_blank"

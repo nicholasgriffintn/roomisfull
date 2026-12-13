@@ -117,9 +117,20 @@ export function EventMain({
 							<hr className="my-4" />
 						)}
 						<span className="text-sm block mb-2">
-							Notice: The placeholder video image is licensed under{" "}
-							{imageDetails?.license ??
-								"the stated license by the content owner"}
+							Notice: The placeholder video image{" "}
+							{imageDetails.author && <>by {imageDetails.author} </>}is licensed
+							under{" "}
+							{imageDetails.licenseUrl ? (
+								<a
+									href={imageDetails.licenseUrl}
+									target="_blank"
+									rel="noreferrer"
+								>
+									{imageDetails.license}
+								</a>
+							) : (
+								imageDetails.license
+							)}
 							.{" "}
 							{imageDetails?.original ? (
 								<a

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FringeRouteImport } from './routes/fringe'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as BookmarksIndexRouteImport } from './routes/bookmarks/index'
 import { Route as EventSlugRouteImport } from './routes/event/$slug'
@@ -41,6 +42,11 @@ import { Route as ApiProxyRoomsStatusRouteImport } from './routes/api/proxy/room
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FringeRoute = FringeRouteImport.update({
+  id: '/fringe',
+  path: '/fringe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatusRoute = StatusRouteImport.update({
@@ -181,6 +187,7 @@ const ApiProxyRoomsStatusRoute = ApiProxyRoomsStatusRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/fringe': typeof FringeRoute
   '/status': typeof StatusRoute
   '/event/$slug': typeof EventSlugRoute
   '/profile/year-in-review': typeof ProfileYearInReviewRoute
@@ -211,6 +218,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/fringe': typeof FringeRoute
   '/status': typeof StatusRoute
   '/event/$slug': typeof EventSlugRoute
   '/profile/year-in-review': typeof ProfileYearInReviewRoute
@@ -242,6 +250,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/fringe': typeof FringeRoute
   '/status': typeof StatusRoute
   '/event/$slug': typeof EventSlugRoute
   '/profile/year-in-review': typeof ProfileYearInReviewRoute
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/fringe'
     | '/status'
     | '/event/$slug'
     | '/profile/year-in-review'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/fringe'
     | '/status'
     | '/event/$slug'
     | '/profile/year-in-review'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/fringe'
     | '/status'
     | '/event/$slug'
     | '/profile/year-in-review'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FringeRoute: typeof FringeRoute
   StatusRoute: typeof StatusRoute
   EventSlugRoute: typeof EventSlugRoute
   ProfileYearInReviewRoute: typeof ProfileYearInReviewRoute
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fringe': {
+      id: '/fringe'
+      path: '/fringe'
+      fullPath: '/fringe'
+      preLoaderRoute: typeof FringeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/status': {
@@ -597,6 +617,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FringeRoute: FringeRoute,
   StatusRoute: StatusRoute,
   EventSlugRoute: EventSlugRoute,
   ProfileYearInReviewRoute: ProfileYearInReviewRoute,

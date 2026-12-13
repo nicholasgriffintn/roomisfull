@@ -1,3 +1,5 @@
+import { isWebUrl } from "@roomisfull/conference/utils/guards";
+import type { Person } from "~/types/conference";
 import { constants } from "~/constants";
 
 interface LinkBuilderOptions {
@@ -102,4 +104,22 @@ export function buildProfileLink(options: LinkBuilderOptions = {}) {
 			tab: "events" as const,
 		},
 	};
+}
+
+export function getSpeakerProfileUrl({
+	url,
+	calendarUrl,
+}: Pick<Person, "url" | "calendarUrl">) {
+	if (isWebUrl(calendarUrl)) {
+		const calendar = new URL(calendarUrl);
+
+		if (
+			calendar.hostname === "fosdem.org" &&
+			calendar.pathname.endsWith("/calendar.ics")
+		) {
+			return new URL(".", calendar).href;
+		}
+	}
+
+	return isWebUrl(url) ? url : undefined;
 }

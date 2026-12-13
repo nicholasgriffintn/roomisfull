@@ -27,7 +27,11 @@ export function EventSpeakers({ event, year, persons }: EventSpeakersProps) {
 
 					const content = (
 						<div className="flex items-start gap-4 p-4 rounded-lg border bg-card/40 backdrop-blur-sm transition-colors hover:border-primary/50">
-							<ScheduleImage url={person?.avatarUrl} size={48} />
+							<ScheduleImage
+								url={person?.avatarUrl}
+								size={48}
+								className="size-12 object-cover object-top"
+							/>
 							<div className="flex-1 min-w-0">
 								<div className="font-semibold text-foreground mb-1 truncate">
 									{personName}

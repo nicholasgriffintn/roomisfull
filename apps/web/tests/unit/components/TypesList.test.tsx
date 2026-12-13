@@ -156,6 +156,18 @@ describe("TypesList", () => {
 			expect(screen.getByText("42 TRACKS")).toBeInTheDocument();
 		});
 
+		it("links directly to the fringe page only when events exist", () => {
+			const { rerender } = render(<TypesList types={{}} fringeCount={0} />);
+
+			expect(screen.queryByText("Fringe events")).not.toBeInTheDocument();
+
+			rerender(<TypesList types={{}} fringeCount={15} />);
+
+			const link = screen.getByRole("link", { name: "View Fringe events" });
+			expect(link).toHaveAttribute("href", "/fringe");
+			expect(screen.getByText("15 EVENTS")).toBeInTheDocument();
+		});
+
 		it("renders featured images for each type", () => {
 			const types = {
 				keynote: createType("keynote", "Keynotes", 1),

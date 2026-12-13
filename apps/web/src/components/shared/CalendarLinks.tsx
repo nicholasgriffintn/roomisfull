@@ -29,7 +29,12 @@ export function CalendarLinks({
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button asChild variant="outline">
-						<a href={url} rel="noreferrer" aria-label="Add to calendar">
+						<a
+							href={url}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="Add to calendar"
+						>
 							<Icons.calendar aria-hidden />
 						</a>
 					</Button>
@@ -44,7 +49,12 @@ export function CalendarLinks({
 	return (
 		<>
 			<div className="no-js-only">
-				<a href={url} rel="noreferrer" className="underline">
+				<a
+					href={url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="underline"
+				>
 					Download calendar
 				</a>
 				<a href={subscriptionUrl} className="ml-3 underline">
@@ -59,15 +69,20 @@ export function CalendarLinks({
 						<Icons.chevronDown aria-hidden />
 					</Button>
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-52">
+				<DropdownMenuContent align="end" className="w-56">
 					<DropdownMenuItem asChild>
-						<a href={url} rel="noreferrer" className="min-h-10">
+						<a
+							href={url}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="min-h-10 no-underline"
+						>
 							<Icons.download aria-hidden />
-							Download calendar (.ics)
+							Download .ics file
 						</a>
 					</DropdownMenuItem>
 					<DropdownMenuItem asChild>
-						<a href={subscriptionUrl} className="min-h-10">
+						<a href={subscriptionUrl} className="min-h-10 no-underline">
 							<Icons.calendar aria-hidden />
 							Subscribe
 						</a>

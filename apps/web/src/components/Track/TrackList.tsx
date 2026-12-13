@@ -1,3 +1,4 @@
+import { ScheduleListItem } from "~/components/shared/ScheduleListItem";
 import { getTrackRooms } from "~/lib/tracks";
 import type React from "react";
 import { useMemo } from "react";
@@ -64,8 +65,6 @@ function TrackListItem({
 	statusByRoom,
 	onCreateBookmark,
 }: TrackListItemProps) {
-	const layoutClass =
-		"flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3";
 	const metaBadges: {
 		key: string;
 		label: string;
@@ -93,36 +92,25 @@ function TrackListItem({
 	].filter((meta) => meta !== null);
 
 	return (
-		<div className="relative py-4 px-3 sm:px-4 hover:bg-muted/40 transition-colors">
-			<div className={layoutClass}>
-				<div className="flex flex-1 flex-col gap-2 min-w-0">
-					<div className="font-semibold leading-tight text-base">
-						<Link
-							{...buildTrackLink(track.id, {
-								year: Number.isFinite(year) ? year : undefined,
-							})}
-							className="no-underline hover:underline"
-						>
-							{track.color && (
-								<span
-									aria-hidden="true"
-									className="mr-2 inline-block size-2.5 rounded-full"
-									style={{ backgroundColor: track.color }}
-								/>
-							)}
-							{track.name}
-						</Link>
-					</div>
-					<div className="flex flex-wrap gap-2">
-						{metaBadges.map((meta) => (
-							<div key={meta.key} className="flex items-center gap-1 text-xs">
-								{meta.icon}
-								<span className="truncate">{meta.label}</span>
-								{meta.status && <RoomStatusIndicator state={meta.status} />}
-							</div>
-						))}
-					</div>
-				</div>
+		<ScheduleListItem
+			title={
+				<Link
+					{...buildTrackLink(track.id, {
+						year: Number.isFinite(year) ? year : undefined,
+					})}
+					className="no-underline hover:underline"
+				>
+					{track.color && (
+						<span
+							aria-hidden="true"
+							className="mr-2 inline-block size-2.5 rounded-full"
+							style={{ backgroundColor: track.color }}
+						/>
+					)}
+					{track.name}
+				</Link>
+			}
+			actions={
 				<ItemActions
 					item={track}
 					year={year}
@@ -131,8 +119,16 @@ function TrackListItem({
 					className="pt-1 lg:pt-0 lg:pl-6"
 					onCreateBookmark={onCreateBookmark}
 				/>
-			</div>
-		</div>
+			}
+		>
+			{metaBadges.map((meta) => (
+				<div key={meta.key} className="flex items-center gap-1 text-xs">
+					{meta.icon}
+					<span className="truncate">{meta.label}</span>
+					{meta.status && <RoomStatusIndicator state={meta.status} />}
+				</div>
+			))}
+		</ScheduleListItem>
 	);
 }
 

@@ -55,6 +55,7 @@ export function readSpeaker(
 	baseUrl: string,
 ): Person {
 	const slug = speaker.code.toLowerCase();
+	const url = `${baseUrl}speaker/${encodeURIComponent(slug)}/`;
 
 	return {
 		id: speaker.code,
@@ -62,8 +63,8 @@ export function readSpeaker(
 		slug,
 		name: speaker.name,
 		guid: speaker.guid,
-		url: speaker.url,
-		calendarUrl: `${baseUrl}speaker/${encodeURIComponent(slug)}/calendar.ics`,
+		url,
+		calendarUrl: `${url}calendar.ics`,
 		avatarUrl: speaker.avatar ?? undefined,
 		biography: speaker.biography ?? undefined,
 	};
