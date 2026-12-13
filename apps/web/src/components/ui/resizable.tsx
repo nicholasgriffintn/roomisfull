@@ -1,6 +1,8 @@
 import { GripVertical } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
 import * as ResizablePrimitive from "react-resizable-panels";
 
+import { useIsClient } from "~/hooks/use-is-client";
 import { cn } from "~/lib/utils";
 
 const serverStorage: ResizablePrimitive.LayoutStorage = {
@@ -17,23 +19,55 @@ interface ResizablePanelGroupProps
 const ResizablePanelGroup = ({
 	autoSaveId,
 	className,
+	defaultLayout: defaultLayoutProp,
+	groupRef: groupRefProp,
+	onLayoutChanged: onLayoutChangedProp,
 	panelIds,
 	...props
 }: ResizablePanelGroupProps) => {
-	const { defaultLayout, onLayoutChanged } =
+	const isClient = useIsClient();
+	const groupRef = useRef<ResizablePrimitive.GroupImperativeHandle>(null);
+	const hasRestoredLayoutRef = useRef(false);
+	const storage =
+		isClient && typeof localStorage !== "undefined"
+			? localStorage
+			: serverStorage;
+	const { defaultLayout: savedLayout, onLayoutChanged } =
 		ResizablePrimitive.useDefaultLayout({
 			id: autoSaveId,
 			panelIds,
-			storage:
-				typeof localStorage === "undefined" ? serverStorage : localStorage,
+			storage,
 		});
+
+	useEffect(() => {
+		if (!isClient || hasRestoredLayoutRef.current) {
+			return;
+		}
+		hasRestoredLayoutRef.current = true;
+		if (savedLayout && !defaultLayoutProp) {
+			groupRef.current?.setLayout(savedLayout);
+		}
+	}, [defaultLayoutProp, isClient, savedLayout]);
+
+	const setGroupRef = useCallback(
+		(instance: ResizablePrimitive.GroupImperativeHandle | null) => {
+			groupRef.current = instance;
+			if (typeof groupRefProp === "function") {
+				groupRefProp(instance);
+			} else if (groupRefProp) {
+				groupRefProp.current = instance;
+			}
+		},
+		[groupRefProp],
+	);
 
 	return (
 		<ResizablePrimitive.Group
 			className={cn("flex h-full w-full", className)}
-			defaultLayout={defaultLayout}
+			defaultLayout={defaultLayoutProp ?? (isClient ? savedLayout : undefined)}
+			groupRef={setGroupRef}
 			id={autoSaveId}
-			onLayoutChanged={onLayoutChanged}
+			onLayoutChanged={onLayoutChangedProp ?? onLayoutChanged}
 			{...props}
 		/>
 	);
