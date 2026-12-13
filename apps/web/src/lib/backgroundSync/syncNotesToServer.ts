@@ -15,8 +15,9 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 	const operations = noteItems.map(async (item) => {
 		try {
 			if (item.action === "create") {
-				const response = await withRetry(() =>
+				const response = await withRetry((options) =>
 					createNote({
+						signal: options?.signal,
 						data: {
 							year: item.data.year,
 							eventId: item.data.slug,
@@ -45,8 +46,9 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 				}
 			} else if (item.action === "update") {
 				if (item.data.serverId) {
-					const response = await withRetry(() =>
+					const response = await withRetry((options) =>
 						updateNote({
+							signal: options?.signal,
 							data: {
 								id: item.data.serverId,
 								updates: {
@@ -74,8 +76,9 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 						};
 					}
 				} else {
-					const response = await withRetry(() =>
+					const response = await withRetry((options) =>
 						createNote({
+							signal: options?.signal,
 							data: {
 								year: item.data.year,
 								eventId: item.data.slug,
@@ -104,8 +107,9 @@ export async function syncNotesToServer(): Promise<SyncResult> {
 				}
 			} else if (item.action === "delete") {
 				if (item.data.serverId) {
-					const response = await withRetry(() =>
+					const response = await withRetry((options) =>
 						deleteNote({
+							signal: options?.signal,
 							data: {
 								id: item.data.serverId,
 							},

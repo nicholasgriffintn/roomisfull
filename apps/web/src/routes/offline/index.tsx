@@ -24,7 +24,7 @@ import { constants } from "~/constants";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
 import { SectionStack } from "~/components/shared/SectionStack";
-import { buildBookmarksLink } from "~/lib/link-builder";
+import { buildHomeLink, buildBookmarksLink } from "~/lib/link-builder";
 import { useOnlineStatus } from "~/hooks/use-online-status";
 
 export const Route = createFileRoute("/offline/")({
@@ -63,12 +63,6 @@ function OfflinePage() {
 			window.location.reload();
 		}
 	}, []);
-
-	const handleGoHome = useCallback(() => {
-		if (typeof window !== "undefined") {
-			window.location.href = `/?year=${year}`;
-		}
-	}, [year]);
 
 	const getBookmarkDisplay = (bookmark: (typeof bookmarks)[number]) => {
 		const isEventBookmark =
@@ -111,10 +105,10 @@ function OfflinePage() {
 		<PageShell>
 			<SectionStack>
 				<PageHeader
-					heading={isOnline ? "Connection Restored" : "You're Offline"}
+					heading={isOnline ? "Saved schedule" : "You're Offline"}
 					text={
 						isOnline
-							? "You're back online! Click below to refresh the page."
+							? "You're viewing the saved schedule. The requested page may be unavailable."
 							: "Don't worry! You can still browse cached content and your local bookmarks."
 					}
 					year={year}
@@ -135,8 +129,8 @@ function OfflinePage() {
 										{isOnline ? "Refresh Page" : "Try Again"}
 									</Button>
 								)}
-								<Button variant="outline" size="sm" onClick={handleGoHome}>
-									Go to Homepage
+								<Button variant="outline" size="sm" asChild>
+									<Link {...buildHomeLink({ year })}>Go to Homepage</Link>
 								</Button>
 							</div>
 						</div>
@@ -144,7 +138,7 @@ function OfflinePage() {
 					<CardContent>
 						<p className="text-muted-foreground">
 							{isOnline
-								? "You're connected to the internet. Refresh the page to load the latest data."
+								? "You're connected to a network. Sync may take longer on a weak signal."
 								: "You're currently offline. The content below is from your browser's cache."}
 						</p>
 					</CardContent>
@@ -170,7 +164,7 @@ function OfflinePage() {
 					</Card>
 				)}
 
-				{!cachedData.scheduleData && (
+				{!cachedData.loading && !cachedData.scheduleData && (
 					<Card className="mb-6">
 						<CardHeader>
 							<CardTitle>No cached schedule yet</CardTitle>
@@ -206,7 +200,9 @@ function OfflinePage() {
 								</CardDescription>
 							</div>
 							<Button asChild variant="outline" size="sm">
-								<Link {...buildBookmarksLink()}>View all bookmarks</Link>
+								<Link {...buildBookmarksLink({ year })}>
+									View all bookmarks
+								</Link>
 							</Button>
 						</div>
 					</CardHeader>
@@ -286,10 +282,10 @@ function OfflinePage() {
 							<div className="text-center py-8">
 								<p className="text-muted-foreground mb-4">
 									{!user?.id
-										? "No bookmarks yet. When you're back online, you can bookmark events and tracks!"
+										? "Bookmark events and tracks offline to see them here."
 										: "No bookmarks found"}
 								</p>
-								{!user?.id && (
+								{isOnline && !user?.id && (
 									<Button
 										variant="outline"
 										onClick={() => {

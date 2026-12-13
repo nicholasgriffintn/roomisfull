@@ -10,7 +10,7 @@ import { constants } from "~/constants";
 import { useAuth } from "~/hooks/use-auth";
 import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
@@ -55,9 +55,7 @@ export const Route = createFileRoute("/track/$slug")({
 			(event): event is Event => isEvent(event) && event.trackKey === slug,
 		);
 
-		const serverBookmarks = await getBookmarks({
-			data: { year, status: "favourited" },
-		});
+		const serverBookmarks = await getBookmarkSnapshot(year);
 
 		return {
 			schedule: { days, track, type, eventData },

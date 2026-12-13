@@ -12,6 +12,7 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 
 const localStorageMocks = vi.hoisted(() => ({
+	getSyncQueue: vi.fn(async () => []),
 	getLocalBookmarks: vi.fn(),
 }));
 
@@ -89,7 +90,11 @@ describe("useBookmark", () => {
 	});
 
 	it("returns local bookmark when unauthenticated", async () => {
-		useAuthMock.mockReturnValue({ user: null, loading: false, logout: vi.fn() });
+		useAuthMock.mockReturnValue({
+			user: null,
+			loading: false,
+			logout: vi.fn(),
+		});
 		getLocalBookmarksMock.mockResolvedValue([localBookmark]);
 
 		const { wrapper, queryClient } = createQueryClientWrapper();

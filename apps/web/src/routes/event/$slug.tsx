@@ -75,9 +75,11 @@ export const Route = createFileRoute("/event/$slug")({
 
 		let serverBookmark = null;
 		try {
-			serverBookmark = await getEventBookmark({
-				data: { year, slug: params.slug },
-			});
+			serverBookmark = import.meta.env.SSR
+				? await getEventBookmark({
+						data: { year, slug: params.slug },
+					})
+				: null;
 		} catch (error) {
 			console.warn("Failed to load bookmark:", error);
 		}

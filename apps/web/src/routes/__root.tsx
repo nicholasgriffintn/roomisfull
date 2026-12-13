@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 			],
 		}),
 		loader: async () => {
-			const user = await getSession();
+			const user = import.meta.env.SSR ? await getSession() : null;
 			return { user };
 		},
 		component: RootComponent,

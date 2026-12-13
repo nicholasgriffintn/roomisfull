@@ -2,6 +2,7 @@ import {
 	getSyncQueue,
 	removeFromSyncQueue,
 	updateLocalBookmark,
+	type SyncQueueItem,
 } from "~/lib/localStorage";
 import { withRetry } from "~/lib/withRetry";
 import {
@@ -14,206 +15,111 @@ import { normalizeServerActionResult } from "~/lib/backgroundSync/utils";
 import { generateBookmarkId } from "~/lib/bookmark-id";
 import { withBookmarkSyncLock } from "~/lib/backgroundSync/bookmarkSyncLock";
 
+async function sendBookmark(item: SyncQueueItem, userId?: number) {
+	const { year, slug, type, serverId, priority, last_notification_sent_at } =
+		item.data;
+	const removing = item.action === "delete";
+	const status = removing ? "unfavourited" : item.data.status;
+	if (item.data.user_id && item.data.user_id !== userId) {
+		throw new Error("Bookmark belongs to another account");
+	}
+	if (removing && !slug) {
+		if (!serverId) {
+			return;
+		}
+		const result = normalizeServerActionResult(
+			await withRetry((options) =>
+				deleteBookmark({ signal: options?.signal, data: { id: serverId } }),
+			),
+		);
+		if (!result.success && result.statusCode !== 404) {
+			throw new Error(result.error);
+		}
+		return;
+	}
+	let id = serverId;
+	if (!id || item.action === "create") {
+		const result = normalizeServerActionResult(
+			await withRetry((options) =>
+				createBookmark({
+					signal: options?.signal,
+					data: {
+						year,
+						slug,
+						expectedUserId: userId,
+						type: type.replace(/^bookmark_/, ""),
+						status,
+					},
+				}),
+			),
+		);
+		if (!result.success) {
+			throw new Error(result.error);
+		}
+		if (userId) {
+			id = generateBookmarkId(userId, year, slug);
+		}
+		if (
+			removing ||
+			(priority === undefined && last_notification_sent_at === undefined)
+		) {
+			return id;
+		}
+	}
+	if (!id) {
+		throw new Error("Missing bookmark ID");
+	}
+	const result = normalizeServerActionResult(
+		await withRetry((options) =>
+			updateBookmark({
+				signal: options?.signal,
+				data: {
+					id,
+					updates: {
+						status,
+						...(priority !== undefined && { priority }),
+						...(last_notification_sent_at !== undefined && {
+							last_notification_sent_at,
+						}),
+					},
+				},
+			}),
+		),
+	);
+	if (!result.success && !(removing && result.statusCode === 404)) {
+		throw new Error(result.error);
+	}
+	return id;
+}
+
 export async function syncBookmarksToServer(
 	userId?: number,
 ): Promise<SyncResult> {
 	return withBookmarkSyncLock(async () => {
-		const syncQueue = await getSyncQueue();
-		const bookmarkItems = syncQueue.filter((item) => item.type === "bookmark");
-
-		if (bookmarkItems.length === 0) {
-			return { success: true, syncedCount: 0, errors: [] };
-		}
-
-		const operations = bookmarkItems.map(async (item) => {
-			try {
-				if (item.action === "create") {
-					const response = await withRetry(() =>
-						createBookmark({
-							data: {
-								year: item.data.year,
-								type: item.data.type,
-								slug: item.data.slug,
-								status: item.data.status,
-							},
-						}),
-					);
-
-					const result = normalizeServerActionResult(response);
-					if (result.success) {
-						await removeFromSyncQueue(item.id);
-						if (userId && item.data?.year && item.data?.slug) {
-							await updateLocalBookmark(
-								item.id,
-								{
-									serverId: generateBookmarkId(
-										userId,
-										item.data.year,
-										item.data.slug,
-									),
-								},
-								true,
-							);
-						}
-						return { success: true as const, id: item.id };
-					} else if (result.statusCode === 404) {
-						console.warn(
-							`Bookmark not found (404), removing from sync queue: ${item.id}`,
-						);
-						await removeFromSyncQueue(item.id);
-						return { success: true as const, id: item.id };
-					} else {
-						return {
-							success: false as const,
-							id: item.id,
-							error: result.error || "Unknown error",
-						};
-					}
-				} else if (item.action === "update") {
-					if (item.data.serverId) {
-						const updates: Record<string, unknown> = {
-							status: item.data.status,
-						};
-
-						if (Object.hasOwn(item.data, "priority")) {
-							updates.priority = item.data.priority;
-						}
-
-						if (Object.hasOwn(item.data, "last_notification_sent_at")) {
-							updates.last_notification_sent_at =
-								item.data.last_notification_sent_at;
-						}
-
-						const response = await withRetry(() =>
-							updateBookmark({
-								data: {
-									id: item.data.serverId,
-									updates,
-								},
-							}),
-						);
-
-						const result = normalizeServerActionResult(response);
-						if (result.success) {
-							await removeFromSyncQueue(item.id);
-							return { success: true as const, id: item.id };
-						} else if (result.statusCode === 404) {
-							console.warn(
-								`Bookmark not found (404), removing from sync queue: ${item.id}`,
-							);
-							await removeFromSyncQueue(item.id);
-							return { success: true as const, id: item.id };
-						} else {
-							return {
-								success: false as const,
-								id: item.id,
-								error: result.error || "Unknown error",
-							};
-						}
-					} else {
-						const response = await withRetry(() =>
-							createBookmark({
-								data: {
-									year: item.data.year,
-									type: item.data.type,
-									slug: item.data.slug,
-									status: item.data.status,
-								},
-							}),
-						);
-
-						const result = normalizeServerActionResult(response);
-						if (result.success) {
-							await removeFromSyncQueue(item.id);
-							if (userId && item.data?.year && item.data?.slug) {
-								await updateLocalBookmark(
-									item.id,
-									{
-										serverId: generateBookmarkId(
-											userId,
-											item.data.year,
-											item.data.slug,
-										),
-									},
-									true,
-								);
-							}
-							return { success: true as const, id: item.id };
-						} else if (result.statusCode === 404) {
-							console.warn(
-								`Bookmark not found (404), removing from sync queue: ${item.id}`,
-							);
-							await removeFromSyncQueue(item.id);
-							return { success: true as const, id: item.id };
-						} else {
-							return {
-								success: false as const,
-								id: item.id,
-								error: result.error || "Unknown error",
-							};
-						}
-					}
-				} else if (item.action === "delete") {
-					if (item.data.serverId) {
-						const response = await withRetry(() =>
-							deleteBookmark({
-								data: {
-									id: item.data.serverId,
-								},
-							}),
-						);
-						const result = normalizeServerActionResult(response);
-						if (result.success) {
-							await removeFromSyncQueue(item.id);
-							return { success: true as const, id: item.id };
-						} else if (result.statusCode === 404) {
-							console.warn(
-								`Bookmark not found (404), removing from sync queue: ${item.id}`,
-							);
-							await removeFromSyncQueue(item.id);
-							return { success: true as const, id: item.id };
-						} else {
-							return {
-								success: false as const,
-								id: item.id,
-								error: result.error || "Unknown error",
-							};
-						}
-					} else {
-						await removeFromSyncQueue(item.id);
-						return { success: true as const, id: item.id };
-					}
-				} else {
-					console.warn(
-						`Unknown bookmark sync action "${item.action}", removing from queue: ${item.id}`,
-					);
-					await removeFromSyncQueue(item.id);
-					return { success: true as const, id: item.id };
-				}
-			} catch (error) {
-				console.error("Sync error for bookmark:", item.id, error);
-				return { success: false, id: item.id, error: String(error) };
-			}
-		});
-
-		const results = await Promise.allSettled(operations);
-		const processedResults = results.map((r) =>
-			r.status === "fulfilled"
-				? r.value
-				: { success: false, id: "unknown", error: "Promise rejected" },
+		const items = (await getSyncQueue()).filter(
+			(item) => item.type === "bookmark",
 		);
-
-		const successCount = processedResults.filter((r) => r.success).length;
-		const errors = processedResults
-			.filter(
-				(r): r is { success: false; id: string; error: string } => !r.success,
-			)
-			.map((r) => r.error);
-
-		return {
-			success: errors.length === 0,
-			syncedCount: successCount,
-			errors,
-		};
+		const errors: string[] = [];
+		let syncedCount = 0;
+		async function drain() {
+			for (let item = items.shift(); item; item = items.shift()) {
+				try {
+					const serverId = await sendBookmark(item, userId);
+					if (item.revision) {
+						await removeFromSyncQueue(item.id, item.revision);
+					} else {
+						await removeFromSyncQueue(item.id);
+					}
+					if (serverId && !item.data.serverId && item.action !== "delete") {
+						await updateLocalBookmark(item.id, { serverId }, true);
+					}
+					syncedCount++;
+				} catch (error) {
+					errors.push(error instanceof Error ? error.message : String(error));
+				}
+			}
+		}
+		await Promise.all(Array.from({ length: Math.min(items.length, 4) }, drain));
+		return { success: errors.length === 0, syncedCount, errors };
 	});
 }

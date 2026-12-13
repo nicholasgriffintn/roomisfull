@@ -1,3 +1,4 @@
+import { createClientRpc } from "@tanstack/react-start/client-rpc";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,7 +50,23 @@ describe("service worker generation", () => {
 		const scheduleUrl = config?.urls.find((url) =>
 			url.startsWith("/_serverFn/"),
 		);
-		expect(scheduleUrl).toContain("2027");
+		const rpc = createClientRpc(functionId);
+		let query = "";
+		const storage = Reflect.get(
+			globalThis,
+			Symbol.for("tanstack-start:start-storage-context"),
+		);
+		await storage.run({}, () =>
+			rpc({
+				method: "GET",
+				data: { year: 2027 },
+				fetch: async (url: string) => {
+					query = url.slice(rpc.url.length);
+					return Response.json({});
+				},
+			}),
+		);
+		expect(scheduleUrl).toBe(`/_serverFn/${functionId}${query}`);
 		expect(
 			matchers.some((match) =>
 				match({
@@ -86,6 +103,39 @@ describe("service worker generation", () => {
 		expect(waitUntil).toHaveBeenCalledWith(
 			showNotification.mock.results[0].value,
 		);
+	});
+
+	it("preloads anonymously and falls back to the matching schedule when the network stalls", async () => {
+		await generateServiceWorker(outputDir);
+		const { config, addPlugins, schedule, matchPrecache, setCatchHandler } =
+			loadWorker(await readFile(join(outputDir, "client/sw.js"), "utf8"));
+		const origin = "https://fosdempwa.com";
+		const request = new Request(new URL(config?.urls[0] ?? "", origin));
+		const [plugin] = addPlugins.mock.calls[0][0];
+		const preload = await plugin.requestWillFetch({ request });
+		expect(preload.credentials).toBe("omit");
+		expect(preload.headers.get("x-tsr-serverFn")).toBe("true");
+		const fallback = new Response("schedule");
+		matchPrecache.mockResolvedValue(fallback);
+		const strategy = schedule.mock.calls[0][0].plugins[1];
+		expect(await strategy.cachedResponseWillBeUsed({ request })).toBe(fallback);
+		expect(matchPrecache).toHaveBeenCalledWith(request.url);
+		await expect(
+			strategy.fetchDidSucceed({
+				response: new Response("login", {
+					headers: { "content-type": "text/html" },
+				}),
+			}),
+		).rejects.toThrow();
+		const handleFailure = setCatchHandler.mock.calls[0][0];
+		const offline = await handleFailure({
+			request: { destination: "document", url: origin + "/bookmarks" },
+		});
+		expect(offline.headers.get("location")).toBe(origin + "/offline");
+		const auth = await handleFailure({
+			request: { destination: "document", url: origin + "/api/auth" },
+		});
+		expect(auth.type).toBe("error");
 	});
 
 	it("reuses the revision until worker inputs change", async () => {
@@ -162,6 +212,25 @@ function loadWorker(source: string) {
 		},
 		registration: { showNotification },
 	};
+	const schedule = vi.fn(
+		class {
+			constructor(
+				readonly options: {
+					plugins: Array<{
+						cachedResponseWillBeUsed: (context: {
+							request: Request;
+						}) => Promise<Response>;
+						fetchDidSucceed: (context: {
+							response: Response;
+						}) => Promise<Response>;
+					}>;
+				},
+			) {}
+		},
+	);
+	const addPlugins = vi.fn();
+	const matchPrecache = vi.fn();
+	const setCatchHandler = vi.fn();
 	class WorkboxStrategy {}
 	class NavigationRoute {
 		constructor(readonly strategy: unknown) {}
@@ -170,11 +239,14 @@ function loadWorker(source: string) {
 		self: worker,
 		importScripts: vi.fn(),
 		Response,
+		Request,
+		Headers,
+		URL,
 		workbox: {
 			core: { setCacheNameDetails: vi.fn() },
-			precaching: { precacheAndRoute: vi.fn() },
+			precaching: { addPlugins, matchPrecache, precacheAndRoute: vi.fn() },
 			strategies: {
-				NetworkFirst: WorkboxStrategy,
+				StaleWhileRevalidate: schedule,
 				CacheFirst: WorkboxStrategy,
 				NetworkOnly: WorkboxStrategy,
 			},
@@ -190,12 +262,16 @@ function loadWorker(source: string) {
 				},
 				NavigationRoute,
 				setDefaultHandler: vi.fn(),
-				setCatchHandler: vi.fn(),
+				setCatchHandler,
 			},
 		},
 	});
 	return {
 		config: worker.__SERVICE_WORKER_CONFIG__,
+		schedule,
+		addPlugins,
+		matchPrecache,
+		setCatchHandler,
 		matchers,
 		events,
 		showNotification,

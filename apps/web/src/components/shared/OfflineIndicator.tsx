@@ -1,135 +1,17 @@
 "use client";
 
 import { AlertCircle, CheckCircle, Cloud, Wifi, WifiOff } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useOfflineSync } from "~/hooks/use-offline-sync";
 import { LoadingState } from "~/components/shared/LoadingState";
-import { useAuth } from "~/hooks/use-auth";
 import { useIsClient } from "~/hooks/use-is-client";
 import { useOnlineStatus } from "~/hooks/use-online-status";
-import {
-	checkAndSyncOnOnline,
-	registerBackgroundSync,
-} from "~/lib/backgroundSync";
-import { getSyncQueue } from "~/lib/localStorage";
 import { cn } from "~/lib/utils";
 
 export function OfflineIndicator() {
 	const isClient = useIsClient();
-	const [isVisible, setIsVisible] = useState(false);
-	const [syncStatus, setSyncStatus] = useState<
-		"idle" | "syncing" | "success" | "error"
-	>("idle");
-	const wasOfflineRef = useRef(false);
 	const isOnline = useOnlineStatus();
-	const { user } = useAuth();
-
-	const syncOfflineData = useCallback(async () => {
-		try {
-			await checkAndSyncOnOnline(user?.id);
-
-			const syncQueue = await getSyncQueue();
-
-			if (syncQueue.length === 0) {
-				setSyncStatus("success");
-			} else {
-				setSyncStatus("error");
-			}
-		} catch (error) {
-			console.error("Sync failed:", error);
-			setSyncStatus("error");
-		}
-	}, [user?.id]);
-
-	useEffect(() => {
-		if (typeof window === "undefined") {
-			return;
-		}
-
-		registerBackgroundSync();
-
-		let resetTimeoutId: number | undefined;
-		let isCleanedUp = false;
-
-		const handleOnline = () => {
-			if (wasOfflineRef.current && !isCleanedUp) {
-				setIsVisible(true);
-				setSyncStatus("syncing");
-
-				void syncOfflineData().finally(() => {
-					if (isCleanedUp) {
-						return;
-					}
-
-					if (resetTimeoutId !== undefined) {
-						window.clearTimeout(resetTimeoutId);
-					}
-					resetTimeoutId = window.setTimeout(() => {
-						if (isCleanedUp) {
-							return;
-						}
-
-						setIsVisible(false);
-						setSyncStatus("idle");
-					}, 5000);
-				});
-			}
-			wasOfflineRef.current = false;
-		};
-
-		const handleOffline = () => {
-			if (isCleanedUp) {
-				return;
-			}
-
-			setIsVisible(true);
-			setSyncStatus("idle");
-			wasOfflineRef.current = true;
-		};
-
-		const serviceWorkerMessageHandler = (event: MessageEvent) => {
-			if (event.data?.type === "TRIGGER_BACKGROUND_SYNC" && !isCleanedUp) {
-				void syncOfflineData();
-			}
-		};
-
-		window.addEventListener("online", handleOnline);
-		window.addEventListener("offline", handleOffline);
-
-		if ("serviceWorker" in navigator) {
-			navigator.serviceWorker.addEventListener(
-				"message",
-				serviceWorkerMessageHandler,
-			);
-		}
-
-		if (window.navigator.onLine) {
-			handleOnline();
-		} else {
-			handleOffline();
-		}
-
-		return () => {
-			isCleanedUp = true;
-
-			if (typeof window === "undefined") {
-				return;
-			}
-
-			if (resetTimeoutId !== undefined) {
-				window.clearTimeout(resetTimeoutId);
-			}
-
-			window.removeEventListener("online", handleOnline);
-			window.removeEventListener("offline", handleOffline);
-
-			if ("serviceWorker" in navigator) {
-				navigator.serviceWorker.removeEventListener(
-					"message",
-					serviceWorkerMessageHandler,
-				);
-			}
-		};
-	}, [syncOfflineData]);
+	const syncStatus = useOfflineSync();
+	const isVisible = !isOnline || syncStatus !== "idle";
 
 	const getSyncIcon = () => {
 		switch (syncStatus) {
@@ -151,7 +33,7 @@ export function OfflineIndicator() {
 			case "success":
 				return "Synced";
 			case "error":
-				return "Sync Failed";
+				return "Saved locally. Retrying sync…";
 			default:
 				return "Offline";
 		}
@@ -176,7 +58,7 @@ export function OfflineIndicator() {
 				) : (
 					<WifiOff className="h-4 w-4 text-orange-600" />
 				)}
-				<span className="text-sm font-medium sr-only">
+				<span className="text-sm font-medium">
 					{isOnline ? "Back Online" : "Offline Mode"}
 				</span>
 			</div>

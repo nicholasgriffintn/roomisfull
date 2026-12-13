@@ -35,6 +35,7 @@ export async function checkAndSyncOnOnline(userId?: number | string) {
 						detail: results,
 					}),
 				);
+				return results;
 			} catch (error) {
 				console.error("Sync failed:", error);
 

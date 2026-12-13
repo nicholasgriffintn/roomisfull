@@ -10,12 +10,13 @@ import { useWatchLater } from "~/hooks/use-watch-later";
 import { constants } from "~/constants";
 import { useConferenceData } from "~/hooks/use-conference-data";
 import { BookmarksList } from "~/components/Bookmarks/BookmarksList";
+import { toast } from "~/hooks/use-toast";
 import { useAuth } from "~/hooks/use-auth";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { useIsClient } from "~/hooks/use-is-client";
 import { getAllData } from "~/server/functions/schedule";
 import { useAuthSnapshot } from "~/contexts/AuthSnapshotContext";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import {
 	exportBookmarksCsv,
 	importBookmarksCsv,
@@ -57,12 +58,11 @@ export const Route = createFileRoute("/bookmarks/")({
 	loader: async ({ deps: { year, day } }) => {
 		const [scheduleData, serverBookmarks] = await Promise.all([
 			getAllData({ data: { year } }),
-			getBookmarks({ data: { year, status: "favourited" } }),
+			getBookmarkSnapshot(year),
 		]);
-		const prunedConferenceSchedule = pruneConferenceData(
-			scheduleData,
-			serverBookmarks,
-		);
+		const prunedConferenceSchedule = import.meta.env.SSR
+			? pruneConferenceData(scheduleData, serverBookmarks)
+			: scheduleData;
 		return {
 			year,
 			day,
@@ -104,8 +104,7 @@ function BookmarksHome() {
 	const { user, loading: authLoading } = useAuth();
 	const isClient = useIsClient();
 	const hasServerSnapshot = Boolean(serverConferenceSchedule);
-	const useServerSnapshot =
-		!isClient || loading || authLoading || !scheduleData || !bookmarks;
+	const useServerSnapshot = !isClient || loading || !scheduleData || !bookmarks;
 	const resolvedBookmarks = useServerSnapshot ? serverBookmarks : bookmarks;
 	const resolvedLoading = useServerSnapshot ? false : loading;
 	const resolvedAuthLoading = useServerSnapshot ? false : authLoading;
@@ -167,7 +166,12 @@ function BookmarksHome() {
 		updates: Partial<Bookmark | LocalBookmark>;
 		serverId?: string;
 	}) => {
-		update(id, updates, serverId);
+		void update(id, updates, serverId).catch(() => {
+			toast({
+				title: "Could not save bookmark priority on this device",
+				variant: "destructive",
+			});
+		});
 	};
 
 	return (

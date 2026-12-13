@@ -18,13 +18,23 @@ export const getBookmarks = createServerFn({
 	method: "GET",
 })
 	.validator(
-		(data: { year: number; status: "favourited" | "unfavourited" }) => data,
+		(data: {
+			year: number;
+			status: "favourited" | "unfavourited";
+			expectedUserId?: number;
+		}) => data,
 	)
 	.handler(async (ctx): Promise<Bookmark[]> => {
 		const { year, status } = ctx.data;
 		const yearNum = validateYear(year);
 
 		const user = await getAuthUser();
+		if (
+			ctx.data.expectedUserId !== undefined &&
+			user?.id !== ctx.data.expectedUserId
+		) {
+			throw new Error("Session changed");
+		}
 		if (!user) {
 			return [];
 		}
@@ -59,6 +69,7 @@ export const createBookmark = createServerFn({
 			slug: string;
 			status: string;
 			returnTo?: string;
+			expectedUserId?: number;
 		}) => data,
 	)
 	.handler(async (ctx): Promise<Result<boolean> | Response | null> => {
@@ -69,6 +80,12 @@ export const createBookmark = createServerFn({
 		}
 
 		const user = await getAuthUser();
+		if (
+			ctx.data.expectedUserId !== undefined &&
+			user?.id !== ctx.data.expectedUserId
+		) {
+			return err("Session changed", 401);
+		}
 		if (!user) {
 			if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
 				return new Response(null, {

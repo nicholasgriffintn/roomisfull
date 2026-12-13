@@ -17,6 +17,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Icons } from "~/components/shared/Icons";
+import { usePendingBookmarks } from "~/hooks/use-pending-bookmarks";
 import { useSession } from "~/hooks/use-session";
 import { useIsClient } from "~/hooks/use-is-client";
 import { constants } from "~/constants";
@@ -88,9 +89,7 @@ type MismatchConflict = BaseConflict & {
 };
 
 type BookmarkConflict =
-	| LocalOnlyConflict
-	| ServerOnlyConflict
-	| MismatchConflict;
+	LocalOnlyConflict | ServerOnlyConflict | MismatchConflict;
 
 type ConflictWithLocal = LocalOnlyConflict | MismatchConflict;
 
@@ -108,6 +107,7 @@ export function BookmarkConflictNotice() {
 	const createBookmarkOnServer = useServerFn(createBookmark);
 	const deleteBookmarkOnServer = useServerFn(deleteBookmark);
 
+	const pending = usePendingBookmarks(selectedYear);
 	const localQueryKey = bookmarkQueryKeys.local(selectedYear);
 	const serverQueryKey = bookmarkQueryKeys.list(selectedYear, user?.id);
 
@@ -121,13 +121,19 @@ export function BookmarkConflictNotice() {
 
 	const { data: serverBookmarks, isLoading: serverLoading } = useQuery({
 		queryKey: serverQueryKey,
+		networkMode: "online",
 		queryFn: async () => {
 			if (!user?.id) {
 				return [];
 			}
 
 			return getBookmarksFromServer({
-				data: { year: selectedYear, status: "favourited" },
+				signal: AbortSignal.timeout(8000),
+				data: {
+					year: selectedYear,
+					status: "favourited",
+					expectedUserId: user.id,
+				},
 			});
 		},
 		enabled: Boolean(user?.id) && isClient,
@@ -139,7 +145,7 @@ export function BookmarkConflictNotice() {
 			return [];
 		}
 
-		if (!localBookmarks || !serverBookmarks) {
+		if (!pending || !localBookmarks || !serverBookmarks) {
 			return [];
 		}
 
@@ -156,6 +162,9 @@ export function BookmarkConflictNotice() {
 		const detected: BookmarkConflict[] = [];
 
 		for (const local of localEntries) {
+			if (pending.has(local.id)) {
+				continue;
+			}
 			const server = serverMap.get(local.slug);
 			if (!server) {
 				detected.push({
@@ -183,6 +192,9 @@ export function BookmarkConflictNotice() {
 		}
 
 		for (const server of serverBookmarks) {
+			if (pending.has(`${server.year}_${server.slug}`)) {
+				continue;
+			}
 			if (!localMap.has(server.slug)) {
 				detected.push({
 					id: server.id,
@@ -196,7 +208,7 @@ export function BookmarkConflictNotice() {
 		}
 
 		return detected;
-	}, [localBookmarks, serverBookmarks, user?.id]);
+	}, [localBookmarks, serverBookmarks, user?.id, pending]);
 
 	const { scheduleData } = useConferenceData({
 		year: selectedYear,

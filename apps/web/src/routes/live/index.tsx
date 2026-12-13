@@ -10,7 +10,7 @@ import { isEventLive, isEventUpcoming } from "~/lib/dateTime";
 import { sortEvents, sortUpcomingEvents } from "~/lib/sorting";
 import { useAuth } from "~/hooks/use-auth";
 import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/live/")({
 		}
 		const [data, serverBookmarks] = await Promise.all([
 			getAllData({ data: { year } }),
-			getBookmarks({ data: { year, status: "favourited" } }),
+			getBookmarkSnapshot(year),
 		]);
 
 		const liveEvents = Object.values(data.events)

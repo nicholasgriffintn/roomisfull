@@ -9,10 +9,17 @@ import { sessionQueryKeys } from "~/lib/query-keys";
 export function useSession() {
 	const getSessionDataFromServer = useServerFn(getSession);
 
-	return useQuery({
+	return useQuery<Awaited<ReturnType<typeof getSession>>>({
 		queryKey: sessionQueryKeys.auth,
-		queryFn: async () => {
-			const user = await getSessionDataFromServer();
+		networkMode: "online",
+		retry: false,
+		refetchInterval: (query) =>
+			query.state.status === "error" ? 30000 : false,
+		refetchOnReconnect: "always",
+		queryFn: async ({ signal }) => {
+			const user = await getSessionDataFromServer({
+				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+			});
 			return user ?? null;
 		},
 	});

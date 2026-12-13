@@ -35,6 +35,9 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 			[
 				"assets/**/*.{js,css,woff,woff2}",
 				"brand/*.{svg,png}",
+				"icons/*.png",
+				"manifest.webmanifest",
+				"favicon.ico",
 				`${conference.id}/**/*.{png,jpg,svg}`,
 			],
 			{
@@ -55,11 +58,17 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 		.update(source)
 		.update(JSON.stringify(urls));
 
+	const assetRevisions: Record<string, string> = {};
 	for (const path of paths) {
-		revision.update(await readFile(join(clientDir, path)));
+		const hash = createHash("sha256")
+			.update(await readFile(join(clientDir, path)))
+			.digest("hex");
+		assetRevisions[`/${path}`] = hash;
+		revision.update(hash);
 	}
 
 	const config = {
+		assetRevisions,
 		cachePrefix: `roomisfull-${conference.id}`,
 		revision: revision.digest("hex"),
 		schedulePath: new URL(scheduleUrl, conference.appUrl).pathname,

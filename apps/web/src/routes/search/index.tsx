@@ -34,7 +34,7 @@ import { Input } from "~/components/ui/input";
 import { Link } from "@tanstack/react-router";
 import { cn } from "~/lib/utils";
 import { getAllData } from "~/server/functions/schedule";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 
 type ScoredResult<TItem, TType extends string> = {
@@ -84,9 +84,7 @@ export const Route = createFileRoute("/search/")({
 	}),
 	loader: async ({ deps: { year, q, track, time, type } }) => {
 		const scheduleData = await getAllData({ data: { year } });
-		const serverBookmarks = await getBookmarks({
-			data: { year, status: "favourited" },
-		});
+		const serverBookmarks = await getBookmarkSnapshot(year);
 		return {
 			year,
 			q,

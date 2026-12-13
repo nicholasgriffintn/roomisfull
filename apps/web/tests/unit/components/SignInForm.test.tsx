@@ -112,6 +112,7 @@ describe("SignInForm", () => {
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				method: "POST",
+				signal: expect.any(AbortSignal),
 			});
 		});
 	});
@@ -137,6 +138,7 @@ describe("SignInForm", () => {
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				method: "POST",
+				signal: expect.any(AbortSignal),
 			});
 			expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		});

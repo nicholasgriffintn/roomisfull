@@ -14,6 +14,7 @@ const localBookmarksStore: any[] = [];
 
 vi.mock("~/lib/localStorage", () => {
 	return {
+		getSyncQueue: vi.fn(async () => []),
 		getLocalBookmarks: vi.fn(async (year?: number) => {
 			if (isNumber(year)) {
 				return localBookmarksStore.filter((bookmark) => bookmark.year === year);
@@ -35,15 +36,19 @@ vi.mock("~/lib/localStorage", () => {
 			}
 			return stored;
 		}),
-		updateLocalBookmark: vi.fn(async (id: string, updates: Record<string, unknown>) => {
-			const target = localBookmarksStore.find((bookmark) => bookmark.id === id);
-			if (!target) {
-				return null;
-			}
-			Object.assign(target, updates);
-			target.updated_at = new Date().toISOString();
-			return target;
-		}),
+		updateLocalBookmark: vi.fn(
+			async (id: string, updates: Record<string, unknown>) => {
+				const target = localBookmarksStore.find(
+					(bookmark) => bookmark.id === id,
+				);
+				if (!target) {
+					return null;
+				}
+				Object.assign(target, updates);
+				target.updated_at = new Date().toISOString();
+				return target;
+			},
+		),
 	};
 });
 
@@ -59,6 +64,7 @@ vi.mock("~/hooks/use-auth", () => ({
 
 import { useAuth } from "~/hooks/use-auth";
 import {
+	getSyncQueue,
 	getLocalBookmarks,
 	saveLocalBookmark,
 	updateLocalBookmark,
@@ -137,13 +143,54 @@ describe("useBookmarks", () => {
 			expect(result.current.bookmarks).toHaveLength(2);
 		});
 
-		const mergedSlugs = result.current.bookmarks.map((bookmark) => bookmark.slug);
+		const mergedSlugs = result.current.bookmarks.map(
+			(bookmark) => bookmark.slug,
+		);
 		expect(mergedSlugs).toContain("event-local");
 		expect(mergedSlugs).toContain("event-remote");
 		const remoteBookmark = result.current.bookmarks.find(
 			(bookmark) => bookmark.slug === "event-remote",
 		);
 		expect(remoteBookmark?.existsOnServer).toBe(true);
+		queryClient.clear();
+	});
+
+	it("keeps an offline removal hidden when an old server copy arrives", async () => {
+		vi.mocked(getSyncQueue).mockResolvedValueOnce([
+			{
+				type: "bookmark",
+				id: "2024_removed",
+				action: "delete",
+				data: {},
+				timestamp: new Date().toISOString(),
+			},
+		]);
+		serverGetBookmarksMock.mockResolvedValueOnce([
+			{
+				...createLocalBookmark({}),
+				id: "server-removed",
+				slug: "removed",
+				user_id: 1,
+				priority: null,
+				last_notification_sent_at: null,
+				watch_later: false,
+				watch_status: null,
+				watch_progress_seconds: null,
+				playback_speed: null,
+				last_watched_at: null,
+				attended: null,
+				attended_at: null,
+				attended_in_person: null,
+			},
+		]);
+		const { wrapper, queryClient } = createWrapper();
+		const { result } = renderHook(() => useBookmarks({ year: 2024 }), {
+			wrapper,
+		});
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(serverGetBookmarksMock).toHaveBeenCalled();
+		expect(result.current.bookmarks).toEqual([]);
+		expect(saveLocalBookmarkMock).not.toHaveBeenCalled();
 		queryClient.clear();
 	});
 
@@ -241,7 +288,13 @@ describe("useBookmarks", () => {
 
 		updateLocalBookmarkMock
 			.mockRejectedValueOnce(new Error("Update failed"))
-			.mockResolvedValueOnce(createLocalBookmark({ id: "2024_event-2", slug: "event-2", serverId: "srv-2" }));
+			.mockResolvedValueOnce(
+				createLocalBookmark({
+					id: "2024_event-2",
+					slug: "event-2",
+					serverId: "srv-2",
+				}),
+			);
 
 		const { wrapper, queryClient } = createWrapper();
 		const { result } = renderHook(() => useBookmarks({ year: 2024 }), {

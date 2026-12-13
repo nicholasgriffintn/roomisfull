@@ -2,10 +2,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClientWrapper } from "../../utils/queryClient";
+import { useOfflineSync } from "~/hooks/use-offline-sync";
 import { useAuth } from "~/hooks/use-auth";
 import { getSession } from "~/server/functions/session";
 import { checkAndSyncOnOnline } from "~/lib/backgroundSync";
-import { enableSync } from "~/lib/localStorage";
+import { disableSync, enableSync } from "~/lib/localStorage";
 
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: vi.fn(() => vi.fn()),
@@ -29,6 +30,8 @@ vi.mock("~/lib/backgroundSync", () => backgroundSyncMocks);
 
 vi.mock("~/lib/localStorage", () => ({
 	enableSync: vi.fn(),
+	disableSync: vi.fn(),
+	getSyncQueue: vi.fn(async () => []),
 }));
 
 const getSessionMock = vi.mocked(getSession);
@@ -44,7 +47,10 @@ describe("useAuth", () => {
 		checkAndSyncOnOnlineMock.mockResolvedValue(undefined);
 		enableSyncMock.mockReset();
 		global.fetch = fetchMock as any;
-		fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+		fetchMock.mockResolvedValue({
+			ok: true,
+			json: async () => ({ status: "completed" }),
+		});
 	});
 
 	it("fetches session data", async () => {
@@ -77,8 +83,10 @@ describe("useAuth", () => {
 			body: JSON.stringify({ action: "sign_out" }),
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
+			signal: expect.any(AbortSignal),
 			method: "POST",
 		});
+		await waitFor(() => expect(disableSync).toHaveBeenCalled());
 		queryClient.clear();
 	});
 
@@ -86,7 +94,7 @@ describe("useAuth", () => {
 		getSessionMock.mockResolvedValue({ id: "user-1" } as any);
 
 		const { wrapper, queryClient } = createQueryClientWrapper();
-		renderHook(() => useAuth(), { wrapper });
+		renderHook(() => useOfflineSync(), { wrapper });
 
 		await waitFor(() => {
 			expect(enableSyncMock).toHaveBeenCalled();

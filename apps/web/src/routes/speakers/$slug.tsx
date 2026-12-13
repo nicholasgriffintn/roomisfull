@@ -10,7 +10,7 @@ import { PageHeader } from "~/components/shared/PageHeader";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { useAuth } from "~/hooks/use-auth";
 import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
@@ -52,9 +52,7 @@ export const Route = createFileRoute("/speakers/$slug")({
 			);
 		}
 
-		const serverBookmarks = await getBookmarks({
-			data: { year, status: "favourited" },
-		});
+		const serverBookmarks = await getBookmarkSnapshot(year);
 
 		return {
 			schedule: {

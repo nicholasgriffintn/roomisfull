@@ -14,7 +14,7 @@ import { createStandardDate } from "~/lib/dateTime";
 import { useAuth } from "~/hooks/use-auth";
 import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
-import { getBookmarks } from "~/server/functions/bookmarks";
+import { getBookmarkSnapshot } from "~/lib/bookmark-snapshot";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
 import { PageShell } from "~/components/shared/PageShell";
@@ -66,9 +66,7 @@ export const Route = createFileRoute("/rooms/$roomId")({
 
 		const days = Object.values(data.days);
 
-		const serverBookmarks = await getBookmarks({
-			data: { year, status: "favourited" },
-		});
+		const serverBookmarks = await getBookmarkSnapshot(year);
 
 		return {
 			schedule: { room, roomEvents, conference: data.conference, days },

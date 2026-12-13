@@ -119,6 +119,7 @@ export function useNotes({ year, event }: UseNotesArgs) {
 	}, [user?.id, localNotes, serverNotes]);
 
 	const create = useMutation({
+		networkMode: "always",
 		mutationKey: ["createNote"],
 		mutationFn: async ({
 			note,

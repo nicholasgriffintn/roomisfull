@@ -39,7 +39,7 @@ function createRequest<T>(executor: () => T): IDBRequest<T> {
 }
 
 class FakeObjectStore {
-	constructor(private store: Map<IDBValidKey, any>) { }
+	constructor(private store: Map<IDBValidKey, any>) {}
 
 	getAll() {
 		return createRequest(() => Array.from(this.store.values()));
@@ -62,7 +62,7 @@ class FakeObjectStore {
 }
 
 class FakeDatabase {
-	constructor(private context: FakeIDBContext) { }
+	constructor(private context: FakeIDBContext) {}
 
 	get objectStoreNames() {
 		const ctx = this.context;
@@ -83,19 +83,20 @@ class FakeDatabase {
 		return new FakeObjectStore(this.context.stores[storeName]);
 	}
 
-	transaction(storeName: string) {
-		const target = storeName as StoreName;
-		if (!this.context.stores[target]) {
-			this.context.stores[target] = new Map();
-		}
-		return {
-			objectStore: () => new FakeObjectStore(this.context.stores[target]),
+	transaction() {
+		const transaction: {
+			oncomplete?: () => void;
+			objectStore: (name: StoreName) => FakeObjectStore;
+		} = {
+			objectStore: (name) => new FakeObjectStore(this.context.stores[name]),
 		};
+		setTimeout(() => transaction.oncomplete?.(), 0);
+		return transaction;
 	}
 }
 
 class FakeIndexedDBFactory {
-	constructor(private db: FakeDatabase) { }
+	constructor(private db: FakeDatabase) {}
 
 	open() {
 		const request = {} as IDBOpenDBRequest;
@@ -130,7 +131,7 @@ function setupIndexedDb() {
 
 beforeEach(() => {
 	setupIndexedDb();
-	vi.useFakeTimers();
+	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2024-02-03T10:00:00Z"));
 });
 
@@ -179,6 +180,27 @@ describe("local storage helpers", () => {
 		);
 		expect(bookmarkEntry).toHaveLength(1);
 		expect(bookmarkEntry[0]?.action).toBe("delete");
+	});
+
+	it("retains the latest offline edit after repeated changes and a late acknowledgement", async () => {
+		enableSync();
+		const bookmark = await saveLocalBookmark({
+			year: 2027,
+			slug: "slow",
+			status: "favourited",
+			type: "event",
+		});
+		const original = (await getSyncQueue()).find(
+			(item) => item.id === bookmark.id,
+		);
+		for (let priority = 1; priority <= 12; priority++) {
+			await updateLocalBookmark(bookmark.id, { priority });
+		}
+		await removeFromSyncQueue(bookmark.id, original?.revision);
+		expect(
+			(await getSyncQueue()).find((item) => item.id === bookmark.id)?.data
+				.priority,
+		).toBe(12);
 	});
 
 	it("saves, updates, and removes local notes", async () => {
@@ -255,7 +277,9 @@ describe("local storage helpers", () => {
 	});
 
 	it("handles errors during invalid note cleanup gracefully", async () => {
-		const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const consoleWarnSpy = vi
+			.spyOn(console, "warn")
+			.mockImplementation(() => {});
 
 		const validNote = await saveLocalNote({
 			year: 2024,
@@ -275,7 +299,9 @@ describe("local storage helpers", () => {
 
 		context.stores.notes.set(invalidNote.id, invalidNote);
 
-		const originalDelete = context.stores.notes.delete.bind(context.stores.notes);
+		const originalDelete = context.stores.notes.delete.bind(
+			context.stores.notes,
+		);
 		context.stores.notes.delete = vi.fn(() => {
 			throw new Error("Storage quota exceeded");
 		});

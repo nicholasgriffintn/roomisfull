@@ -35,16 +35,15 @@ export async function getSchedulePrecacheUrl(
 					{
 						t: 10,
 						i: 1,
-						p: { k: ["year"], v: [{ t: 0, s: year }], s: 1 },
+						p: { k: ["year"], v: [{ t: 0, s: year }] },
 						o: 0,
 					},
 				],
-				s: 1,
 			},
 			o: 0,
 		},
-		f: 31,
+		f: 127,
 		m: [],
 	};
-	return `/_serverFn/${id}?payload=${encodeURIComponent(JSON.stringify(payload))}&createServerFn`;
+	return `/_serverFn/${id}?payload=${encodeURIComponent(JSON.stringify(payload))}`;
 }

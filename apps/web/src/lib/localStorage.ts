@@ -253,6 +253,7 @@ export interface LocalNote {
 }
 
 export interface SyncQueueItem {
+	revision?: string;
 	id: string;
 	type: "bookmark" | "note";
 	action: "create" | "update" | "delete";
@@ -276,115 +277,125 @@ export async function getLocalBookmarks(
 	}
 }
 
+async function changeBookmark(
+	id: string,
+	action: SyncQueueItem["action"],
+	change: (existing?: LocalBookmark) => LocalBookmark | null,
+	skipSync = false,
+	fallback?: LocalBookmark,
+) {
+	const db = await openDatabase();
+	if (!db) {
+		throw new Error("IndexedDB is not available.");
+	}
+	const transaction = db.transaction(
+		[STORE_NAMES.BOOKMARKS, STORE_NAMES.SYNC_QUEUE],
+		"readwrite",
+	);
+	const bookmarks = transaction.objectStore(STORE_NAMES.BOOKMARKS);
+	const queue = transaction.objectStore(STORE_NAMES.SYNC_QUEUE);
+	const [existing, pending] = await Promise.all([
+		requestToPromise<LocalBookmark | undefined>(bookmarks.get(id)),
+		requestToPromise<SyncQueueItem | undefined>(queue.get(id)),
+	]);
+	if (skipSync && pending) {
+		return existing ?? null;
+	}
+	const next = change(existing);
+	const data = next ?? existing ?? fallback;
+	if (!data) {
+		return null;
+	}
+	const entry: SyncQueueItem = {
+		id,
+		type: "bookmark",
+		action,
+		data,
+		timestamp: new Date().toISOString(),
+		revision: crypto.randomUUID(),
+	};
+	const committed = new Promise<void>((resolve, reject) => {
+		transaction.oncomplete = () => resolve();
+		transaction.onabort = () =>
+			reject(transaction.error ?? new Error("Bookmark save aborted"));
+	});
+	if (next) {
+		bookmarks.put(next);
+	} else {
+		bookmarks.delete(id);
+	}
+	if (!skipSync && isSyncEnabled()) {
+		queue.put(entry);
+	}
+	await committed;
+	return data;
+}
+
 export async function saveLocalBookmark(
-	bookmark: Omit<LocalBookmark, "id" | "created_at" | "updated_at"> & {
-		status: string;
-	},
+	bookmark: Omit<LocalBookmark, "id" | "created_at" | "updated_at">,
 	skipSync?: boolean,
 ): Promise<LocalBookmark> {
-	const now = new Date().toISOString();
 	const id = `${bookmark.year}_${bookmark.slug}`;
-
-	const existing = await getFromStore<LocalBookmark>(STORE_NAMES.BOOKMARKS, id);
-	const createdAt = existing?.created_at ?? now;
-
-	const newBookmark: LocalBookmark = {
-		id,
-		...bookmark,
-		created_at: createdAt,
-		updated_at: now,
-	};
-
+	const now = new Date().toISOString();
 	try {
-		await putInStore(STORE_NAMES.BOOKMARKS, newBookmark);
-
-		if (isSyncEnabled() && !skipSync) {
-			await addToSyncQueue({
+		const saved = await changeBookmark(
+			id,
+			"create",
+			(existing) => ({
+				...existing,
+				...bookmark,
 				id,
-				type: "bookmark",
-				action: existing ? "update" : "create",
-				data: newBookmark,
-				timestamp: now,
-			});
+				created_at: existing?.created_at ?? now,
+				updated_at: now,
+			}),
+			skipSync,
+		);
+		if (!saved) {
+			throw new Error("Bookmark removed while syncing");
 		}
-
-		return newBookmark;
+		return saved;
 	} catch (error) {
 		handleStorageError(error, "saving local bookmark");
 	}
 }
 
-export async function updateLocalBookmark(
+export function updateLocalBookmark(
 	id: string,
-	updates: Partial<LocalBookmark> & { status?: string },
+	updates: Partial<LocalBookmark>,
 	skipSync?: boolean,
-): Promise<LocalBookmark | null> {
-	try {
-		const existing = await getFromStore<LocalBookmark>(
-			STORE_NAMES.BOOKMARKS,
-			id,
-		);
-
-		if (!existing) {
-			return null;
-		}
-
-		const updatedBookmark: LocalBookmark = {
-			...existing,
-			...updates,
-			updated_at: new Date().toISOString(),
-		};
-
-		await putInStore(STORE_NAMES.BOOKMARKS, updatedBookmark);
-
-		if (isSyncEnabled() && !skipSync) {
-			await addToSyncQueue({
-				id,
-				type: "bookmark",
-				action: "update",
-				data: updatedBookmark,
-				timestamp: updatedBookmark.updated_at ?? new Date().toISOString(),
-			});
-		}
-
-		return updatedBookmark;
-	} catch (error) {
-		console.error("Error updating local bookmark:", error);
-		return null;
-	}
+) {
+	return changeBookmark(
+		id,
+		"update",
+		(existing) =>
+			existing
+				? {
+						...existing,
+						...updates,
+						id,
+						updated_at: new Date().toISOString(),
+					}
+				: null,
+		skipSync,
+	);
 }
 
 export async function removeLocalBookmark(
 	id: string,
 	skipSync?: boolean,
+	fallback?: Pick<LocalBookmark, "year" | "slug" | "type" | "status">,
 ): Promise<boolean> {
-	try {
-		const existing = await getFromStore<LocalBookmark>(
-			STORE_NAMES.BOOKMARKS,
+	return Boolean(
+		await changeBookmark(
 			id,
-		);
-
-		if (!existing) {
-			return false;
-		}
-
-		await deleteFromStore(STORE_NAMES.BOOKMARKS, id);
-
-		if (isSyncEnabled() && !skipSync) {
-			await addToSyncQueue({
-				id,
-				type: "bookmark",
-				action: "delete",
-				data: { id, serverId: existing.serverId },
-				timestamp: new Date().toISOString(),
-			});
-		}
-
-		return true;
-	} catch (error) {
-		console.error("Error removing local bookmark:", error);
-		return false;
-	}
+			"delete",
+			() => null,
+			skipSync,
+			fallback
+				? { ...fallback, id, created_at: new Date().toISOString() }
+				: undefined,
+		),
+	);
 }
 
 export async function getLocalNotes(year?: number): Promise<LocalNote[]> {
@@ -539,7 +550,10 @@ export async function getSyncQueue(): Promise<SyncQueueItem[]> {
 			const itemAge = now - new Date(item.timestamp).getTime();
 			const exceedsRetries = (item.retryCount ?? 0) >= MAX_RETRY_COUNT;
 
-			if (itemAge > SYNC_QUEUE_TTL_MS || exceedsRetries) {
+			if (
+				item.type !== "bookmark" &&
+				(itemAge > SYNC_QUEUE_TTL_MS || exceedsRetries)
+			) {
 				expiredIds.push(item.id);
 			} else {
 				validItems.push(item);
@@ -567,6 +581,7 @@ export async function addToSyncQueue(item: SyncQueueItem): Promise<void> {
 		);
 		const queueItem: SyncQueueItem = {
 			...item,
+			revision: crypto.randomUUID(),
 			retryCount: existingItem ? (existingItem.retryCount ?? 0) + 1 : 0,
 			lastAttempt: new Date().toISOString(),
 		};
@@ -576,62 +591,67 @@ export async function addToSyncQueue(item: SyncQueueItem): Promise<void> {
 	}
 }
 
-export async function removeFromSyncQueue(id: string): Promise<void> {
-	try {
-		await deleteFromStore(STORE_NAMES.SYNC_QUEUE, id);
-	} catch (error) {
-		console.error("Error removing from sync queue:", error);
+export async function removeFromSyncQueue(
+	id: string,
+	revision?: string,
+): Promise<void> {
+	const db = await openDatabase();
+	if (!db) {
+		throw new Error("IndexedDB is not available.");
 	}
+	const store = db
+		.transaction(STORE_NAMES.SYNC_QUEUE, "readwrite")
+		.objectStore(STORE_NAMES.SYNC_QUEUE);
+	if (revision) {
+		const current = await requestToPromise<SyncQueueItem | undefined>(
+			store.get(id),
+		);
+		if (current?.revision !== revision) {
+			return;
+		}
+	}
+	await requestToPromise(store.delete(id));
 }
 
 export async function queueUnsyncedBookmarksForSync(): Promise<number> {
 	if (!isSyncEnabled()) {
 		return 0;
 	}
-
-	try {
-		const [bookmarks, syncQueue] = await Promise.all([
-			getLocalBookmarks(),
-			getSyncQueue(),
-		]);
-
-		if (bookmarks.length === 0) {
-			return 0;
-		}
-
-		const queuedIds = new Set(
-			syncQueue
-				.filter((item) => item.type === "bookmark")
-				.map((item) => item.id),
-		);
-		const now = new Date().toISOString();
-
-		const toQueue = bookmarks.filter(
+	const db = await openDatabase();
+	if (!db) {
+		return 0;
+	}
+	const transaction = db.transaction(
+		[STORE_NAMES.BOOKMARKS, STORE_NAMES.SYNC_QUEUE],
+		"readwrite",
+	);
+	const queue = transaction.objectStore(STORE_NAMES.SYNC_QUEUE);
+	const [bookmarks, pending] = await Promise.all([
+		requestToPromise<LocalBookmark[]>(
+			transaction.objectStore(STORE_NAMES.BOOKMARKS).getAll(),
+		),
+		requestToPromise<SyncQueueItem[]>(queue.getAll()),
+	]);
+	const queuedIds = new Set(pending.map((item) => item.id));
+	const writes = bookmarks
+		.filter(
 			(bookmark) =>
 				!bookmark.serverId &&
 				bookmark.status === "favourited" &&
 				!queuedIds.has(bookmark.id),
-		);
-
-		if (toQueue.length === 0) {
-			return 0;
-		}
-
-		await Promise.allSettled(
-			toQueue.map((bookmark) =>
-				addToSyncQueue({
+		)
+		.map((bookmark) =>
+			requestToPromise(
+				queue.put({
 					id: bookmark.id,
 					type: "bookmark",
 					action: "create",
 					data: bookmark,
-					timestamp: now,
-				}),
+					timestamp: new Date().toISOString(),
+					revision: crypto.randomUUID(),
+				} satisfies SyncQueueItem),
 			),
 		);
-
-		return toQueue.length;
-	} catch (error) {
-		console.error("Error queueing unsynced bookmarks:", error);
-		return 0;
-	}
+	await Promise.all(writes);
+	return writes.length;
 }

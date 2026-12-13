@@ -25,6 +25,7 @@ export function useLocalNotes({ year, slug }: { year: number; slug: string }) {
 	});
 
 	const saveNote = useMutation({
+		networkMode: "always",
 		mutationFn: async (
 			data: Omit<LocalNote, "id" | "created_at" | "updated_at"> & {
 				skipSync?: boolean;
@@ -51,6 +52,7 @@ export function useLocalNotes({ year, slug }: { year: number; slug: string }) {
 	});
 
 	const updateNote = useMutation({
+		networkMode: "always",
 		mutationFn: async ({
 			id,
 			updates,
@@ -68,6 +70,7 @@ export function useLocalNotes({ year, slug }: { year: number; slug: string }) {
 	});
 
 	const deleteNote = useMutation({
+		networkMode: "always",
 		mutationFn: async (id: string) => {
 			return removeLocalNote(id);
 		},

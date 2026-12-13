@@ -4,7 +4,7 @@
 	);
 	const { registerRoute, NavigationRoute, setDefaultHandler, setCatchHandler } =
 		workbox.routing;
-	const { NetworkFirst, CacheFirst, NetworkOnly } = workbox.strategies;
+	const { StaleWhileRevalidate, CacheFirst, NetworkOnly } = workbox.strategies;
 	const { CacheableResponsePlugin } = workbox.cacheableResponse;
 	const { ExpirationPlugin } = workbox.expiration;
 	workbox.core.setCacheNameDetails({ prefix: config.cachePrefix });
@@ -17,11 +17,17 @@
 	self.addEventListener("install", () => self.skipWaiting());
 
 	setCatchHandler(async ({ request }) => {
-		if (request.destination === "document") {
+		const url = new URL(request.url);
+		if (
+			request.destination === "document" &&
+			url.origin === self.location.origin &&
+			!/^\/(?:api|_serverFn)(?:\/|$)/.test(url.pathname)
+		) {
 			const offline = await workbox.precaching.matchPrecache("/offline");
-
 			if (offline) {
-				return offline;
+				return url.pathname === "/offline"
+					? offline
+					: Response.redirect(new URL("/offline", self.location.origin).href);
 			}
 		}
 		return Response.error();
@@ -55,38 +61,65 @@
 	);
 	registerRoute(
 		new NavigationRoute(
-			new NetworkFirst({
-				cacheName: `${config.cachePrefix}-navigations`,
+			new NetworkOnly({
+				networkTimeoutSeconds: 4,
 				plugins: [
-					new CacheableResponsePlugin({ statuses: [200] }),
-					new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 24 * 60 * 60 }),
+					{
+						fetchDidSucceed: async ({ response }) => {
+							if (response.status >= 500) {
+								throw new Error("Page unavailable");
+							}
+							return response;
+						},
+					},
 				],
-				networkTimeoutSeconds: 3,
 			}),
-			{
-				denylist: [/^\/(?:api|_serverFn|profile|bookmarks|signin)(?:\/|\?|$)/],
-			},
+			{ denylist: [/^\/(?:api|_serverFn|offline)(?:\/|\?|$)/] },
 		),
 	);
+	const validateSchedule = async ({ response }) => {
+		if (!response.ok || response.headers.get("x-tss-serialized") !== "true") {
+			throw new Error("Schedule unavailable");
+		}
+		return response;
+	};
 	registerRoute(
 		({ url }) =>
 			url.origin === self.location.origin &&
 			url.pathname === config.schedulePath,
-		new NetworkFirst({
+		new StaleWhileRevalidate({
 			cacheName: `${config.cachePrefix}-schedule`,
 			plugins: [
 				new CacheableResponsePlugin({ statuses: [200] }),
 				{
-					handlerDidError: async ({ request }) =>
-						(await workbox.precaching.matchPrecache(request.url)) ??
-						Response.error(),
+					cachedResponseWillBeUsed: async ({ request, cachedResponse }) =>
+						cachedResponse ?? workbox.precaching.matchPrecache(request.url),
+					fetchDidSucceed: validateSchedule,
 				},
 			],
-			networkTimeoutSeconds: 3,
 		}),
 	);
+	workbox.precaching.addPlugins([
+		{
+			fetchDidSucceed: async ({ request, response }) =>
+				new URL(request.url).pathname === config.schedulePath
+					? validateSchedule({ response })
+					: response,
+			requestWillFetch: async ({ request }) => {
+				const headers = new Headers(request.headers);
+				if (new URL(request.url).pathname === config.schedulePath) {
+					headers.set("x-tsr-serverFn", "true");
+					headers.set("accept", "application/json");
+				}
+				return new Request(request, { credentials: "omit", headers });
+			},
+		},
+	]);
 	workbox.precaching.precacheAndRoute(
-		config.urls.map((url) => ({ url, revision: config.revision })),
+		config.urls.map((url) => ({
+			url,
+			revision: config.assetRevisions[url] ?? config.revision,
+		})),
 	);
 	setDefaultHandler(new NetworkOnly());
 
@@ -95,6 +128,7 @@
 			"github-avatars",
 			"resized-images",
 			"navigations",
+			`${config.cachePrefix}-navigations`,
 			"server-functions",
 			`${config.cachePrefix}-server-functions`,
 		];

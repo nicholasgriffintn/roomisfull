@@ -37,7 +37,8 @@ export function useConferenceData({
 
 			return data;
 		},
-		initialData,
+		initialData: initialDataIsPartial ? undefined : initialData,
+		placeholderData: initialDataIsPartial ? initialData : undefined,
 		staleTime: 1000 * 60 * 5, // 5 minutes
 		gcTime: 10 * 60 * 1000,
 		retry: 1,

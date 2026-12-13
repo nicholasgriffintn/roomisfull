@@ -83,6 +83,7 @@ describe("UpgradeNotice", () => {
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				method: "POST",
+				signal: expect.any(AbortSignal),
 			});
 		});
 		fetchMock.mockClear();
@@ -126,6 +127,7 @@ describe("UpgradeNotice", () => {
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				method: "POST",
+				signal: expect.any(AbortSignal),
 			});
 		});
 

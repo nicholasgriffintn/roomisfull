@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
 
 import { getEventBookmark } from "~/server/functions/bookmarks";
+import { usePendingBookmarks } from "~/hooks/use-pending-bookmarks";
 import { useAuth } from "~/hooks/use-auth";
 import { getLocalBookmarks, type LocalBookmark } from "~/lib/localStorage";
 import { bookmarkQueryKeys } from "~/lib/query-keys";
@@ -26,23 +27,29 @@ export function useBookmark({ year, slug }: { year: number; slug: string }): {
 	loading: boolean;
 } {
 	const { user } = useAuth();
+	const pending = usePendingBookmarks(year);
 	const getEventBookmarkFromServer = useServerFn(getEventBookmark);
 
 	const { data: localBookmarks, isLoading: localLoading } = useQuery({
 		queryKey: bookmarkQueryKeys.local(year),
 		queryFn: () => getLocalBookmarks(year),
+		networkMode: "always",
 		staleTime: 1000 * 60 * 5, // 5 minutes
 		gcTime: 10 * 60 * 1000,
 	});
 
-	const { data: serverBookmark, isLoading: serverLoading } = useQuery({
-		queryKey: bookmarkQueryKeys.item(year, slug),
+	const { data: serverBookmark } = useQuery({
+		queryKey: [...bookmarkQueryKeys.item(year, slug), user?.id],
+		networkMode: "online",
 		queryFn: async () => {
 			if (!user?.id) {
 				return null;
 			}
 
-			const data = await getEventBookmarkFromServer({ data: { year, slug } });
+			const data = await getEventBookmarkFromServer({
+				signal: AbortSignal.timeout(8000),
+				data: { year, slug },
+			});
 			return data;
 		},
 		enabled: !!user?.id,
@@ -54,7 +61,7 @@ export function useBookmark({ year, slug }: { year: number; slug: string }): {
 	}, [localBookmarks, slug]);
 
 	const mergedBookmark = useMemo((): MergedBookmark | null => {
-		if (!user?.id) {
+		if (!user?.id || !pending || pending.has(`${year}_${slug}`)) {
 			return localBookmark ?? null;
 		}
 
@@ -75,10 +82,10 @@ export function useBookmark({ year, slug }: { year: number; slug: string }): {
 		}
 
 		return null;
-	}, [user?.id, localBookmark, serverBookmark]);
+	}, [user?.id, localBookmark, serverBookmark, pending, year, slug]);
 
 	return {
 		bookmark: mergedBookmark,
-		loading: localLoading || (user?.id ? serverLoading : false),
+		loading: localLoading,
 	};
 }

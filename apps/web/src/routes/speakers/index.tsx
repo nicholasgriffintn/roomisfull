@@ -1,34 +1,29 @@
 import { brand, conferenceConfig } from "@roomisfull/conference";
-import { createFileRoute } from "@tanstack/react-router";
-
-import { getAllData } from "~/server/functions/schedule";
-import type { Conference } from "~/types/conference";
-import { constants } from "~/constants";
-import { PageHeader } from "~/components/shared/PageHeader";
+import {
+	createFileRoute,
+	type SearchSchemaInput,
+} from "@tanstack/react-router";
 import { SpeakerList } from "~/components/Speaker/SpeakerList";
-import { generateCommonSEOTags } from "~/utils/seo-generator";
+import { PageHeader } from "~/components/shared/PageHeader";
 import { PageShell } from "~/components/shared/PageShell";
+import {
+	type SpeakerSearch,
+	validateSpeakerSearch,
+} from "~/lib/speaker-directory";
+import { getAllData } from "~/server/functions/schedule";
+import { generateCommonSEOTags } from "~/utils/seo-generator";
 
 export const Route = createFileRoute("/speakers/")({
 	component: SpeakersPage,
-	validateSearch: ({ year, q }: { year: number; q?: string }) => ({
-		year:
-			(constants.AVAILABLE_YEARS.includes(year) && year) ||
-			constants.DEFAULT_YEAR,
-		q: q || "",
-	}),
-	loaderDeps: ({ search: { year, q } }) => ({ year, q }),
-	loader: async ({ deps: { year, q } }) => {
-		const data = (await getAllData({ data: { year } })) as Conference;
-		const persons = Object.values(data.persons ?? {});
-		const normalizedQuery = (q || "").toLowerCase().trim();
-		const filteredPersons = normalizedQuery
-			? persons.filter((person) =>
-					person.name.toLowerCase().includes(normalizedQuery),
-				)
-			: persons;
-
-		return { persons: filteredPersons, year, query: q || "" };
+	validateSearch: (search: SpeakerSearch & SearchSchemaInput) =>
+		validateSpeakerSearch(search),
+	loaderDeps: ({ search: { year } }) => ({ year }),
+	loader: async ({ deps: { year } }) => {
+		const data = await getAllData({ data: { year } });
+		const persons = Object.values(data.persons ?? {}).map(
+			({ id, slug, name, avatarUrl }) => ({ id, slug, name, avatarUrl }),
+		);
+		return { persons, year };
 	},
 	head: () => ({
 		meta: [
@@ -42,16 +37,16 @@ export const Route = createFileRoute("/speakers/")({
 });
 
 function SpeakersPage() {
-	const { persons, year, query } = Route.useLoaderData();
+	const { persons, year } = Route.useLoaderData();
 
 	return (
 		<PageShell>
 			<PageHeader
 				heading="Speakers"
-				subtitle={`There are ${persons.length} speakers at this year's ${conferenceConfig.name}!`}
+				subtitle={`${conferenceConfig.name} ${year}`}
 				year={year}
 			/>
-			<SpeakerList persons={persons} year={year} initialQuery={query} />
+			<SpeakerList persons={persons} year={year} />
 		</PageShell>
 	);
 }

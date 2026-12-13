@@ -4,6 +4,7 @@ import { SignInForm } from "~/components/Profile/SignInForm";
 import { PageHeader } from "~/components/shared/PageHeader";
 import { PageShell } from "~/components/shared/PageShell";
 import { RouteLoadingState } from "~/components/shared/RouteLoadingState";
+import { useOnlineStatus } from "~/hooks/use-online-status";
 import { useAuth } from "~/hooks/use-auth";
 import { useIsClient } from "~/hooks/use-is-client";
 import { buildHomeLink } from "~/lib/link-builder";
@@ -34,6 +35,7 @@ function SignInPage() {
 	const { user, loading } = useAuth();
 	const { authError } = Route.useSearch();
 	const isClient = useIsClient();
+	const online = useOnlineStatus();
 
 	if (user?.id) {
 		return <Navigate {...buildHomeLink()} />;
@@ -48,8 +50,9 @@ function SignInPage() {
 			<div className="flex flex-col gap-8">
 				<div className="space-y-6">
 					<p className="text-lg text-muted-foreground">
-						{brand.name} works fully offline and locally. Signing in is optional
-						and only enables syncing across devices and sharing your schedule.
+						You can browse a downloaded schedule and save bookmarks on this
+						device offline. Connect to sign in, sync across devices or share
+						your schedule.
 					</p>
 					<p className="text-sm text-muted-foreground">
 						Continuing as a guest creates a device specific account that won't
@@ -103,9 +106,13 @@ function SignInPage() {
 					</div>
 				</div>
 				<div className="space-y-4">
-					<SignInForm
-						initialError={authError ? AUTHENTICATION_ERROR : undefined}
-					/>
+					{online ? (
+						<SignInForm
+							initialError={authError ? AUTHENTICATION_ERROR : undefined}
+						/>
+					) : (
+						<Link {...buildHomeLink()}>Browse the saved schedule offline</Link>
+					)}
 				</div>
 			</div>
 		</PageShell>
