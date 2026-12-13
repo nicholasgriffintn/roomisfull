@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { isEncryptedNote } from "~/lib/crypto/notes-vault";
 import {
@@ -23,7 +23,11 @@ export type NotesVaultStatus =
 const DEVICE_VAULT_QUERY_KEY = ["notes-vault-device"] as const;
 const SERVER_VAULT_QUERY_KEY = ["notes-vault-server"] as const;
 
-export function useNotesVault() {
+let autoEnableAttempted = false;
+let sharedRecoveryCode: string | null = null;
+
+export function useNotesVault(options: { autoEnable?: boolean } = {}) {
+	const { autoEnable = false } = options;
 	const queryClient = useQueryClient();
 	const getVaultFromServer = useServerFn(getNotesVault);
 	const setVaultOnServer = useServerFn(setNotesVault);
@@ -65,6 +69,44 @@ export function useNotesVault() {
 			status = "off";
 		}
 	}
+
+	const [recoveryCode, setRecoveryCode] = useState<string | null>(
+		sharedRecoveryCode,
+	);
+
+	useEffect(() => {
+		if (sharedRecoveryCode && status !== "loading") {
+			setRecoveryCode(sharedRecoveryCode);
+		}
+	}, [status]);
+
+	useEffect(() => {
+		if (!autoEnable || status !== "off" || autoEnableAttempted) {
+			return;
+		}
+		autoEnableAttempted = true;
+		void (async () => {
+			try {
+				const created = await createNotesVault();
+				const response = await setVaultOnServer({
+					data: { keyId: created.keyId, wrappedKey: created.wrappedForServer },
+				});
+				if (!response.success) {
+					throw new Error(response.error);
+				}
+				sharedRecoveryCode = created.recoveryCode;
+				setRecoveryCode(created.recoveryCode);
+				await refresh();
+			} catch {
+				await refresh();
+			}
+		})();
+	}, [autoEnable, status, setVaultOnServer, refresh]);
+
+	const dismissRecoveryCode = useCallback(() => {
+		sharedRecoveryCode = null;
+		setRecoveryCode(null);
+	}, []);
 
 	const beginEnable = useCallback(async () => {
 		const created = await createNotesVault();
@@ -180,6 +222,8 @@ export function useNotesVault() {
 		status,
 		keyId: deviceKeyId,
 		serverKeyId: serverVault?.keyId ?? null,
+		recoveryCode,
+		dismissRecoveryCode,
 		refresh,
 		beginEnable,
 		confirmEnable,

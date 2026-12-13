@@ -8,6 +8,7 @@ import type { Event } from "~/types/conference";
 import type { Note } from "~/server/db/schema";
 import { Button } from "~/components/ui/button";
 import { useNotes } from "~/hooks/use-notes";
+import { useNotesVault } from "~/hooks/use-notes-vault";
 import { useIsClient } from "~/hooks/use-is-client";
 import { useAuthSnapshot } from "~/contexts/AuthSnapshotContext";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -50,6 +51,9 @@ export function EventNotes({
 	const { videoRef } = usePlayer();
 	const isClient = useIsClient();
 	const { user: serverUser } = useAuthSnapshot();
+	const { recoveryCode, dismissRecoveryCode } = useNotesVault({
+		autoEnable: Boolean(serverUser?.id),
+	});
 	const returnTo = useRouterState({
 		select: (state) => {
 			const searchValue = state.location.search;
@@ -110,10 +114,6 @@ export function EventNotes({
 	};
 
 	const hasLockedNotes = notes.some((note) => isEncryptedNote(note.note));
-	const vaultOffHint =
-		Boolean(serverUser?.id) &&
-		!serverUser?.notes_vault_wrapped_key &&
-		notes.length > 0;
 
 	if (!isClient) {
 		const vaultEnabled = Boolean(serverUser?.notes_vault_wrapped_key);
@@ -136,8 +136,7 @@ export function EventNotes({
 										{isEncryptedNote(serverNote.note) ? (
 											<p className="flex-1 flex items-center gap-2 text-muted-foreground">
 												<Lock className="h-4 w-4 shrink-0" />
-												Encrypted note — enable JavaScript and unlock notes
-												encryption to read it.
+												Encrypted
 											</p>
 										) : (
 											<p className="flex-1">{serverNote.note}</p>
@@ -165,8 +164,7 @@ export function EventNotes({
 				<div className="mt-auto">
 					{vaultEnabled ? (
 						<p className="text-xs text-muted-foreground">
-							Notes encryption is on for your account, so notes can only be
-							added with JavaScript enabled.
+							Encryption on — notes need JavaScript.
 						</p>
 					) : (
 						<form method="post" action={createNoteFromForm.url}>
@@ -219,25 +217,40 @@ export function EventNotes({
 						className={`h-full ${isMobile ? "min-h-[calc(100vh-250px)]" : ""}`}
 					/>
 				)}
+				{recoveryCode && (
+					<div className="mb-3 space-y-2 rounded-lg border p-3">
+						<p className="flex items-center gap-2 text-sm font-medium">
+							<Lock className="h-4 w-4 shrink-0" />
+							Encrypted — save your recovery code:
+						</p>
+						<p className="font-mono text-sm break-all select-all">
+							{recoveryCode}
+						</p>
+						<div className="flex gap-2">
+							<Button
+								variant="outline"
+								onClick={() => {
+									void navigator.clipboard
+										?.writeText(recoveryCode)
+										.catch(() => undefined);
+									toast({ title: "Recovery code copied" });
+								}}
+							>
+								Copy
+							</Button>
+							<Button onClick={dismissRecoveryCode}>Done</Button>
+						</div>
+					</div>
+				)}
 				{hasLockedNotes && (
 					<p className="mb-3 flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
 						<Lock className="h-4 w-4 shrink-0" />
 						<span>
-							Some notes are encrypted and locked on this device.{" "}
+							Some notes locked.{" "}
 							<Link {...buildProfileLink({ year })} className="underline">
-								Unlock notes encryption in your profile
+								Unlock
 							</Link>
-							.
 						</span>
-					</p>
-				)}
-				{vaultOffHint && !hasLockedNotes && (
-					<p className="mb-3 text-xs text-muted-foreground">
-						Your notes are not encrypted yet.{" "}
-						<Link {...buildProfileLink({ year })} className="underline">
-							Turn on notes encryption in your profile
-						</Link>
-						.
 					</p>
 				)}
 				{!loading && notes && (
@@ -251,7 +264,7 @@ export function EventNotes({
 									{isEncryptedNote(note.note) ? (
 										<p className="flex-1 flex items-center gap-2 text-muted-foreground">
 											<Lock className="h-4 w-4 shrink-0" />
-											Encrypted note
+											Encrypted
 										</p>
 									) : (
 										<p className="flex-1">{note.note}</p>

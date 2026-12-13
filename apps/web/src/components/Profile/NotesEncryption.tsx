@@ -25,6 +25,8 @@ export function NotesEncryption() {
 	const {
 		status,
 		keyId,
+		recoveryCode,
+		dismissRecoveryCode,
 		beginEnable,
 		confirmEnable,
 		importWithCode,
@@ -32,7 +34,7 @@ export function NotesEncryption() {
 		createBackupSecrets,
 		migrateLegacyNotes,
 		exportNotes,
-	} = useNotesVault();
+	} = useNotesVault({ autoEnable: true });
 	const [pendingSetup, setPendingSetup] = useState<PendingSetup | null>(null);
 	const [codeSaved, setCodeSaved] = useState(false);
 	const [recoveryCodeInput, setRecoveryCodeInput] = useState("");
@@ -118,12 +120,35 @@ export function NotesEncryption() {
 				Notes encryption
 			</h2>
 
+			{recoveryCode && !pendingSetup && (
+				<div className="space-y-2 rounded-lg border p-4">
+					<p className="flex items-center gap-2 text-sm font-medium">
+						<Lock className="h-4 w-4" />
+						Notes are encrypted. Save your recovery code:
+					</p>
+					<p className="font-mono text-base break-all select-all">
+						{recoveryCode}
+					</p>
+					<div className="flex gap-2">
+						<Button
+							variant="outline"
+							onClick={() => {
+								void navigator.clipboard
+									?.writeText(recoveryCode)
+									.catch(() => undefined);
+								toast({ title: "Recovery code copied" });
+							}}
+						>
+							Copy
+						</Button>
+						<Button onClick={dismissRecoveryCode}>Done</Button>
+					</div>
+				</div>
+			)}
 			{pendingSetup ? (
 				<div className="space-y-3 rounded-lg border p-4">
 					<p className="text-sm text-muted-foreground">
-						Save this recovery code somewhere safe, like a password manager or
-						printed copy. It is the only way to read your notes on a new device
-						if this one is lost — we cannot reset it for you.
+						Save this code — it is the only backup for a new device.
 					</p>
 					<p className="font-mono text-base break-all select-all">
 						{pendingSetup.recoveryCode}
@@ -135,7 +160,7 @@ export function NotesEncryption() {
 							checked={codeSaved}
 							onChange={(event) => setCodeSaved(event.target.checked)}
 						/>
-						I have saved my recovery code somewhere safe.
+						I saved it.
 					</label>
 					<div className="flex gap-2">
 						<Button
@@ -154,25 +179,16 @@ export function NotesEncryption() {
 					</div>
 				</div>
 			) : status === "off" ? (
-				<div className="space-y-3">
-					<p className="text-sm text-muted-foreground">
-						Off. When you turn this on, note text is encrypted on this device
-						before it syncs — our servers only store unreadable ciphertext.
-						Bookmarks, watch progress and notification preferences stay readable
-						by the server because features like reminders and your public
-						profile need them.
-					</p>
-					<Button onClick={startSetup} disabled={busy === "enable"}>
-						<KeyRound className="h-4 w-4 mr-2" />
-						{busy === "enable" ? "Setting up..." : "Turn on notes encryption"}
-					</Button>
-				</div>
+				<Button onClick={startSetup} disabled={busy === "enable"}>
+					<KeyRound className="h-4 w-4 mr-2" />
+					{busy === "enable" ? "Turning on..." : "Turn on"}
+				</Button>
 			) : status === "locked" || status === "mismatch" ? (
 				<div className="space-y-4">
 					<p className="text-sm text-muted-foreground">
 						{status === "locked"
-							? "This account has encrypted notes, but this device does not have the key yet. Enter your recovery code, or paste a transfer code from another device."
-							: "The encryption key on this device does not match this account's backup. Enter your recovery code to unlock the account's notes here."}
+							? "This device doesn't have the key."
+							: "This device has a different key."}
 					</p>
 					<div className="space-y-2">
 						<Label htmlFor="recovery-code">Recovery code</Label>
@@ -233,25 +249,21 @@ export function NotesEncryption() {
 						Start over with a new key
 					</Button>
 					<p className="text-xs text-muted-foreground">
-						Starting over makes existing encrypted notes unreadable on every
-						device. Export them first if you still have a device with the old
-						key.
+						Existing encrypted notes become unreadable.
 					</p>
 				</div>
 			) : (
 				<div className="space-y-4">
 					<p className="text-sm text-muted-foreground">
 						{status === "active"
-							? "On. Notes are encrypted on this device and a backup copy of the key is stored with your account, wrapped by your recovery code. Our servers cannot read your note text."
-							: "On on this device, but there is no backup copy with your account yet. If this device is lost, your notes cannot be read on a new device. Create a recovery code to finish setup."}
+							? "On — notes are encrypted on this device."
+							: "On this device only — no backup yet."}
 					</p>
 
 					{transferPayload && (
 						<div className="space-y-2 rounded-lg border p-4">
 							<p className="text-sm text-muted-foreground">
-								Scan this QR code or paste the transfer code on your other
-								device. Anyone with it can read your notes, so only share it
-								with your own device.
+								Scan or paste this on your other device.
 							</p>
 							<Suspense fallback={null}>
 								<QRCodeSVG value={transferPayload} size={180} level="M" />
@@ -324,9 +336,7 @@ export function NotesEncryption() {
 						{resetArmed ? (
 							<>
 								<p className="text-sm text-muted-foreground">
-									Resetting creates a brand new key. Existing encrypted notes
-									become unreadable everywhere unless you have exported them.
-									Continue?
+									Existing encrypted notes become unreadable. Continue?
 								</p>
 								<div className="flex gap-2">
 									<Button variant="destructive" onClick={startSetup}>

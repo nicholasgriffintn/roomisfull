@@ -10,6 +10,13 @@ const notesModule = vi.hoisted(() => ({
 
 vi.mock("~/hooks/use-notes", () => notesModule);
 
+vi.mock("~/hooks/use-notes-vault", () => ({
+	useNotesVault: () => ({
+		recoveryCode: null,
+		dismissRecoveryCode: vi.fn(),
+	}),
+}));
+
 const useNotesMock = vi.mocked(notesModule.useNotes);
 
 const toastMock = vi.fn();
