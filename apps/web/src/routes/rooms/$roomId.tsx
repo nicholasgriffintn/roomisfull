@@ -1,3 +1,6 @@
+import { RoomLocation } from "~/components/Room/RoomLocation";
+import { roomBuilding, buildingIds } from "~/lib/room-building";
+import { MessageCircle } from "lucide-react";
 import { resolveUrlTemplate } from "~/lib/url";
 import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
@@ -69,6 +72,7 @@ export const Route = createFileRoute("/rooms/$roomId")({
 		const serverBookmarks = await getBookmarkSnapshot(year);
 
 		return {
+			buildings: buildingIds(Object.values(data.rooms)),
 			schedule: { room, roomEvents, conference: data.conference, days },
 			year,
 			day,
@@ -79,7 +83,7 @@ export const Route = createFileRoute("/rooms/$roomId")({
 		meta: [
 			...generateCommonSEOTags({
 				title: `${loaderData?.schedule.room?.name} | Room | ${conferenceConfig.name} ${loaderData?.year}`,
-				description: `Events in ${loaderData?.schedule.room?.name} at ${conferenceConfig.name} ${loaderData?.year}. Building ${loaderData?.schedule.room?.buildingId || loaderData?.schedule.room?.building?.id}.`,
+				description: `Events in ${loaderData?.schedule.room?.name} at ${conferenceConfig.name} ${loaderData?.year}. Building ${loaderData?.schedule.room ? roomBuilding(loaderData.schedule.room) : ""}.`,
 			}),
 		],
 	}),
@@ -87,7 +91,8 @@ export const Route = createFileRoute("/rooms/$roomId")({
 });
 
 function RoomPage() {
-	const { schedule, day, year, serverBookmarks } = Route.useLoaderData();
+	const { buildings, schedule, day, year, serverBookmarks } =
+		Route.useLoaderData();
 	const { sortFavourites } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const resolvedDay = day ?? resolveTodayDayId(schedule?.days);
@@ -131,6 +136,20 @@ function RoomPage() {
 		);
 	}
 
+	const building = roomBuilding(roomInfo);
+	const chat = constants.CHAT_LINK && (
+		<a
+			className="inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground hover:text-foreground no-underline"
+			href={resolveUrlTemplate(constants.CHAT_LINK, {
+				ROOM_ID: roomInfo.slug,
+			})}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<MessageCircle size={15} aria-hidden="true" />
+			Join Chat
+		</a>
+	);
 	return (
 		<PageShell>
 			<PageHeader
@@ -139,9 +158,15 @@ function RoomPage() {
 					...(roomInfo.capacity !== undefined
 						? [{ text: `${roomInfo.capacity} seats` }]
 						: []),
-					{
-						text: `Building ${roomInfo.buildingId || roomInfo.building?.id}`,
-					},
+					...(building
+						? [
+								{
+									text: `Building ${building}`,
+									href: conferenceConfig.map ? "/rooms" : undefined,
+									search: { year, building },
+								},
+							]
+						: []),
 					{
 						text: `${roomInfo.eventCount} events`,
 					},
@@ -155,52 +180,17 @@ function RoomPage() {
 					<RoomPlayer roomId={roomInfo.slug} videoRef={videoRef} />
 				</div>
 
-				<div className="space-y-6">
-					<div>
-						{constants.ROOMS_API && (
-							<RoomStatus
-								roomId={roomInfo.name}
-								isRunning={isConferenceRunning}
-							/>
-						)}
-					</div>
-
-					<div>
-						<h2 className="text-xl font-semibold mb-2 text-foreground">
-							Quick Links
-						</h2>
-						<div className="flex flex-col space-y-2">
-							{constants.CHAT_LINK && (
-								<a
-									href={resolveUrlTemplate(constants.CHAT_LINK, {
-										ROOM_ID: roomInfo.slug,
-									})}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									Join Chat
-								</a>
-							)}
-							{(roomInfo.navigationUrl ||
-								constants.NAVIGATE_TO_LOCATION_LINK) && (
-								<a
-									href={
-										roomInfo.navigationUrl ||
-										resolveUrlTemplate(constants.NAVIGATE_TO_LOCATION_LINK, {
-											LOCATION_ID: roomInfo.slug,
-										})
-									}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									Navigate to Room
-								</a>
-							)}
-						</div>
-					</div>
-				</div>
+				<aside className="space-y-4">
+					{constants.ROOMS_API ? (
+						<RoomStatus roomId={roomInfo.name} isRunning={isConferenceRunning}>
+							{chat}
+						</RoomStatus>
+					) : (
+						chat
+					)}
+					<RoomLocation year={year} building={building} buildings={buildings} />
+				</aside>
 			</div>
-
 			<div>
 				<EventList
 					events={roomEvents}

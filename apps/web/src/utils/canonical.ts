@@ -1,6 +1,6 @@
 import type { Deployment } from "@roomisfull/conference/deployment";
 
-export const schedulePaths = ["/", "/rooms", "/speakers", "/live", "/map"];
+export const schedulePaths = ["/", "/rooms", "/speakers", "/live"];
 
 export function isSchedulePath(pathname: string): boolean {
 	return (

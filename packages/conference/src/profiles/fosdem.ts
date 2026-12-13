@@ -3,7 +3,7 @@ import type { ConferenceConfig } from "../types.ts";
 export const fosdem: ConferenceConfig = {
 	id: "fosdem",
 	name: "FOSDEM",
-	"appName": "FOSDEM PWA",
+	appName: "FOSDEM PWA",
 	website: "https://fosdem.org",
 	appUrl: "https://fosdempwa.com",
 	aliases: ["https://fosdem.roomisfull.app", "https://www.fosdempwa.com"],
@@ -22,8 +22,6 @@ export const fosdem: ConferenceConfig = {
 	map: {
 		image: "/fosdem/images/map.png",
 		description: "Map of the ULB Solbosch Campus",
-		directions:
-			"https://www.openstreetmap.org/relation/13699100#map=17/50.812814/4.381442",
 	},
 	integrations: {
 		sentryWebDsn:
@@ -33,7 +31,6 @@ export const fosdem: ConferenceConfig = {
 		sentryPushDsn:
 			"https://b3135a5cf116ee928339c7ee34c57b6b@o4512330606247936.ingest.de.sentry.io/4512330654875728",
 		roomStatus: "https://api.fosdem.org/roomstatus/v1/listrooms",
-		navigation: "https://nav.fosdem.org/d/${LOCATION_ID}/",
 		stream: "https://stream.fosdem.org/${ROOM_ID}.m3u8",
 		chat: "https://chat.fosdem.org/#/room/#${ROOM_ID}:fosdem.org",
 		subtitleHosts: [

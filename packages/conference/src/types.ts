@@ -17,7 +17,6 @@ export interface ConferenceConfig {
 	map?: { image: string; description: string; directions?: string };
 	integrations: {
 		roomStatus?: string;
-		navigation?: string;
 		stream?: string;
 		chat?: string;
 		subtitleHosts: string[];
@@ -65,7 +64,6 @@ export interface ConferenceDetails {
 export interface RoomDetails {
 	displayName?: string;
 	capacity?: number;
-	navigationUrl?: string;
 	guid?: string;
 }
 

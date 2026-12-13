@@ -6,9 +6,9 @@ export function createSitemap(config: Deployment): string {
 	const urls = config.conference
 		? [
 				...config.conference.years.flatMap((year) =>
-					schedulePaths
-						.filter((path) => path !== "/map" || config.conference?.map)
-						.map((path) => canonicalUrl(`${path}?year=${year}`, config)),
+					schedulePaths.map((path) =>
+						canonicalUrl(`${path}?year=${year}`, config),
+					),
 				),
 				`${config.origin}/privacy`,
 				`${config.origin}/terms`,

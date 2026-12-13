@@ -47,7 +47,6 @@ export function readRoom(room: PretalxRoom): VenueRoom {
 		slug: room.name,
 		capacity: room.capacity,
 		guid: room.guid,
-		navigationUrl: `https://nav.fosdem.org/l/${encodeURIComponent(room.name)}/`,
 	};
 }
 

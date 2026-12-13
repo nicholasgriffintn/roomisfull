@@ -12,7 +12,7 @@ import { constants } from "./constants";
 const buildings: Record<string, { id: string }> = constants.BUILDINGS;
 
 function describeRoom(room: VenueRoom): RoomInfo {
-	const { name, slug, capacity, displayName, navigationUrl, guid } = room;
+	const { name, slug, capacity, displayName, guid } = room;
 	const buildingId = name.match(/^(AW|[A-Z])/)?.[1] ?? null;
 
 	return {
@@ -20,7 +20,6 @@ function describeRoom(room: VenueRoom): RoomInfo {
 		slug,
 		capacity,
 		displayName,
-		navigationUrl,
 		guid,
 		buildingId,
 		building: buildingId ? (buildings[buildingId] ?? null) : null,

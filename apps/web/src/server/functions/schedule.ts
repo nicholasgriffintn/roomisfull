@@ -124,20 +124,26 @@ const getFullData = async (year: number): Promise<Conference> => {
 	}
 };
 
+const scheduleRequest = (data: unknown): { year: number } => {
+	if (
+		typeof data === "object" &&
+		data !== null &&
+		"year" in data &&
+		isNumber(data.year)
+	) {
+		return { year: data.year };
+	}
+	throw new Error("Invalid input; expected { year: number }");
+};
+
+export const getRooms = createServerFn({ method: "GET" })
+	.validator(scheduleRequest)
+	.handler(async ({ data }) => (await getFullData(data.year)).rooms);
+
 export const getAllData = createServerFn({
 	method: "GET",
 })
-	.validator((data: unknown): { year: number } => {
-		if (
-			typeof data === "object" &&
-			data !== null &&
-			"year" in data &&
-			isNumber(data.year)
-		) {
-			return { year: data.year };
-		}
-		throw new Error("Invalid input; expected { year: number }");
-	})
+	.validator(scheduleRequest)
 	.handler(async (ctx: { data: { year: number } }) => {
 		const data = await getFullData(ctx.data.year);
 		return data;

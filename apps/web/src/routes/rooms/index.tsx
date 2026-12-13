@@ -1,9 +1,10 @@
 import { brand, conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
+import { CampusDirectory } from "~/components/Room/CampusDirectory";
+import { ConferenceMap } from "~/components/Room/ConferenceMap";
+import { validateRoomsSearch } from "~/lib/room-building";
+import { getRooms } from "~/server/functions/schedule";
 
-import { getAllData } from "~/server/functions/schedule";
-import type { Conference } from "~/types/conference";
-import { constants } from "~/constants";
 import { PageHeader } from "~/components/shared/PageHeader";
 import { RoomList } from "~/components/Room/RoomList";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
@@ -11,19 +12,9 @@ import { PageShell } from "~/components/shared/PageShell";
 
 export const Route = createFileRoute("/rooms/")({
 	component: RoomsPage,
-	validateSearch: ({ year, day }: { year: number; day: string }) => ({
-		year:
-			(constants.AVAILABLE_YEARS.includes(year) && year) ||
-			constants.DEFAULT_YEAR,
-		day: day || null,
-	}),
-	loaderDeps: ({ search: { year, day } }) => ({ year, day }),
-	loader: async ({ deps: { year, day } }) => {
-		const data = (await getAllData({ data: { year } })) as Conference;
-		const rooms = data.rooms;
-
-		return { schedule: { rooms }, year, day };
-	},
+	validateSearch: validateRoomsSearch,
+	loaderDeps: ({ search: { year } }) => ({ year }),
+	loader: ({ deps }) => getRooms({ data: deps }),
 	head: () => ({
 		meta: [
 			...generateCommonSEOTags({
@@ -36,17 +27,19 @@ export const Route = createFileRoute("/rooms/")({
 });
 
 function RoomsPage() {
-	const { schedule, year } = Route.useLoaderData();
-	const roomKeys = schedule.rooms ? Object.keys(schedule.rooms) : [];
-	const rooms = roomKeys.map((room) => ({
-		...schedule.rooms[room],
-		id: room,
-	}));
-
+	const { year, building } = Route.useSearch();
+	const rooms = Object.values(Route.useLoaderData());
 	return (
 		<PageShell>
 			<PageHeader heading="Rooms" year={year} />
-			<RoomList rooms={rooms} year={year} groupByBuilding />
+			{conferenceConfig.id === "fosdem" && rooms.length > 0 ? (
+				<CampusDirectory year={year} rooms={rooms} building={building} />
+			) : (
+				<>
+					{conferenceConfig.map && <ConferenceMap />}
+					<RoomList rooms={rooms} year={year} groupByBuilding />
+				</>
+			)}
 		</PageShell>
 	);
 }

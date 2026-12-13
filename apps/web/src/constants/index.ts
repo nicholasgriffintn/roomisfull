@@ -13,7 +13,6 @@ export const constants = {
 	STREAM_LINK: conferenceConfig.integrations.stream || "",
 	CHAT_LINK: conferenceConfig.integrations.chat || "",
 	SCHEDULE_LINK: conferenceConfig.schedule.url,
-	NAVIGATE_TO_LOCATION_LINK: conferenceConfig.integrations.navigation || "",
 	ROOMS_API: conferenceConfig.integrations.roomStatus,
 	FETCH: { TIMEOUT_MS: 8000 },
 	TTL: { ROOM_STATUS_SECONDS: 60 },

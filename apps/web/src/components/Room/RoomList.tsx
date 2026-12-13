@@ -1,8 +1,11 @@
+import { conferenceConfig } from "@roomisfull/conference";
+import { roomBuilding, roomsByBuilding } from "~/lib/room-building";
 import { Link } from "@tanstack/react-router";
 
 import type { RoomData } from "~/types/conference";
 import { sortRooms } from "~/lib/sorting";
-import { constants } from "~/constants";
+import { buildRoomLink } from "~/lib/link-builder";
+import { ChevronRight } from "lucide-react";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { ListContainer } from "~/components/shared/ListContainer";
 
@@ -16,33 +19,30 @@ type RoomListProps = {
 type RoomListItemProps = {
 	year: number;
 	room: RoomData;
+	showBuilding?: boolean;
 };
 
-function RoomListItem({ year, room }: RoomListItemProps) {
+function RoomListItem({ year, room, showBuilding }: RoomListItemProps) {
 	return (
-		<div className="flex flex-col md:flex-row md:justify-between w-full py-3 px-2 sm:px-3">
-			<div className="flex flex-col space-y-1.5">
-				<Link
-					to="/rooms/$roomId"
-					params={{ roomId: room.slug }}
-					search={{
-						year: Number.isFinite(year) ? year : constants.DEFAULT_YEAR,
-						day: undefined,
-						sortFavourites: undefined,
-					}}
-					className="no-underline"
-				>
-					<div className="font-semibold leading-none tracking-tight">
-						{room.displayName || room.name}
-					</div>
-				</Link>
-				<p className="text-muted-foreground">
-					Building {room.buildingId || room.building?.id} | {room.eventCount}{" "}
-					events
-					{room.capacity !== undefined && ` | ${room.capacity} seats`}
-				</p>
-			</div>
-		</div>
+		<Link
+			{...buildRoomLink(room.slug, { year })}
+			className="flex w-full items-center justify-between gap-3 p-3 no-underline hover:bg-muted focus-visible:bg-muted"
+		>
+			<span className="flex flex-col gap-1">
+				<span className="font-semibold">{room.displayName || room.name}</span>
+				<span className="text-sm text-muted-foreground">
+					{showBuilding &&
+						roomBuilding(room) &&
+						`Building ${roomBuilding(room)} · `}
+					{room.eventCount} {room.eventCount === 1 ? "event" : "events"}
+					{room.capacity !== undefined && ` · ${room.capacity} seats`}
+				</span>
+			</span>
+			<ChevronRight
+				aria-hidden="true"
+				className="size-4 shrink-0 text-muted-foreground"
+			/>
+		</Link>
 	);
 }
 
@@ -53,27 +53,14 @@ export function RoomList({
 	groupByBuilding = false,
 }: RoomListProps) {
 	if (groupByBuilding) {
-		const roomsByBuilding = rooms.reduce(
-			(acc, room) => {
-				const buildingId = room.buildingId || room.building?.id || "Other";
-				if (!acc[buildingId]) {
-					acc[buildingId] = [];
-				}
-				acc[buildingId].push(room);
-				return acc;
-			},
-			{} as Record<string, RoomData[]>,
-		);
-
-		const sortedBuildings = Object.keys(roomsByBuilding).sort((a, b) => {
+		const groups = roomsByBuilding(rooms);
+		const sortedBuildings = [...groups.keys()].sort((a, b) => {
 			if (a === "Other") {
 				return 1;
 			}
-
 			if (b === "Other") {
 				return -1;
 			}
-
 			return a.localeCompare(b);
 		});
 
@@ -86,16 +73,28 @@ export function RoomList({
 				)}
 				<div className="space-y-8">
 					{sortedBuildings.map((buildingId) => {
-						const buildingRooms = roomsByBuilding[buildingId].sort((a, b) =>
+						const buildingRooms = (groups.get(buildingId) ?? []).sort((a, b) =>
 							a.name.localeCompare(b.name),
 						);
 
 						return (
 							<div key={buildingId} className="space-y-2">
-								<div className="text-2xl font-bold text-foreground">
-									Building {buildingId}
+								<div className="text-lg font-semibold text-foreground">
+									{conferenceConfig.id === "fosdem" &&
+									buildingId !== "Other" ? (
+										<Link
+											className="no-underline"
+											to="/rooms"
+											search={{ year, building: buildingId }}
+										>
+											Building {buildingId}
+										</Link>
+									) : (
+										`Building ${buildingId}`
+									)}
 									<span className="text-sm font-normal text-muted-foreground ml-2">
-										({buildingRooms.length} rooms)
+										{buildingRooms.length}{" "}
+										{buildingRooms.length === 1 ? "room" : "rooms"}
 									</span>
 								</div>
 								<ListContainer className="room-list">
@@ -113,7 +112,7 @@ export function RoomList({
 		);
 	}
 
-	const sortedRooms = rooms.sort(sortRooms);
+	const sortedRooms = [...rooms].sort(sortRooms);
 
 	return (
 		<section>
@@ -126,7 +125,7 @@ export function RoomList({
 				<ListContainer className="room-list">
 					{sortedRooms.map((room) => (
 						<li key={room.slug}>
-							<RoomListItem year={year} room={room} />
+							<RoomListItem showBuilding year={year} room={room} />
 						</li>
 					))}
 				</ListContainer>

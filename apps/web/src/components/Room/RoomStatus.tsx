@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import clsx from "clsx";
 import { useIsClient } from "~/hooks/use-is-client";
 
@@ -11,16 +12,22 @@ type RoomStatusProps = {
 	roomId: string;
 	isRunning?: boolean;
 	className?: string;
+	children?: ReactNode;
 };
 
-export function RoomStatus({ roomId, isRunning, className }: RoomStatusProps) {
+export function RoomStatus({
+	roomId,
+	isRunning,
+	className,
+	children,
+}: RoomStatusProps) {
 	const { data: status, isLoading } = useRoomStatus(roomId);
 	const isClient = useIsClient();
 	const showSpinner = isClient && isLoading;
 	const state = status?.state ?? "unknown";
 
 	const statusClassName = clsx(
-		"inline-flex items-center px-4 py-2 rounded-full",
+		"inline-flex items-center px-3 py-1 text-sm rounded-full",
 		{
 			"bg-green-100 text-green-800": state === "available",
 			"bg-red-100 text-red-800": state === "full",
@@ -34,9 +41,10 @@ export function RoomStatus({ roomId, isRunning, className }: RoomStatusProps) {
 
 	return (
 		<div>
-			<h2 className="text-xl font-semibold mb-2 text-foreground">
-				Room Status
-			</h2>
+			<div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+				<h2 className="text-xl font-semibold">Room Status</h2>
+				{children}
+			</div>
 			<div className="flex items-center gap-3">
 				<div className={statusClassName}>
 					<span className="capitalize">
@@ -50,11 +58,11 @@ export function RoomStatus({ roomId, isRunning, className }: RoomStatusProps) {
 				<RoomStatusTrend roomId={roomId} />
 			</div>
 			{!isRunning ? (
-				<p className="text-sm text-muted-foreground mt-4">
+				<p className="text-sm text-muted-foreground mt-2">
 					This room is not running right now. Please check back later.
 				</p>
 			) : isHallwayTrack ? (
-				<p className="text-sm text-muted-foreground mt-4">
+				<p className="text-sm text-muted-foreground mt-2">
 					Looks like this room likely doesn't have space right now. You can
 					watch the stream as part of the hallway track instead. It's actually a
 					really great place to have a few conversations.

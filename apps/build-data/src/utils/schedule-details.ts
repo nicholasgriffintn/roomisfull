@@ -82,7 +82,6 @@ const room = fields({
 	slug: isString,
 	displayName: optionalText,
 	guid: optionalText,
-	navigationUrl: optionalUrl,
 	capacity: optional(isCount),
 	eventCount: isCount,
 	buildingId: nullable(isString),
