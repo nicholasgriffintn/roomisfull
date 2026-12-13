@@ -1,22 +1,20 @@
-import { getEventMetadataJson } from "~/utils/event-metadata";
+import { EventTitle } from "~/components/Event/EventTitle";
+import { EventActions } from "~/components/Event/EventActions";
+import {
+	getEventHeaderMetadata,
+	getEventMetadataJson,
+} from "~/utils/event-metadata";
 import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "~/components/shared/PageHeader";
-import { FavouriteButton } from "~/components/shared/FavouriteButton";
-import { ShareButton } from "~/components/shared/ShareButton";
-import { WatchLaterButton } from "~/components/WatchLater/WatchLaterButton";
-import { AttendanceButton } from "~/components/Event/AttendanceButton";
-import { useWatchLater } from "~/hooks/use-watch-later";
-import { useAttendance } from "~/hooks/use-attendance";
 import { testLiveEvent, testConferenceData } from "~/data/test-data";
 import { getAllData } from "~/server/functions/schedule";
 import { EventMain } from "~/components/Event/EventMain";
 import { constants } from "~/constants";
-import { calculateEndTime, isEventFinished, isEventLive } from "~/lib/dateTime";
+import { isEventFinished, isEventLive } from "~/lib/dateTime";
 import { useBookmark } from "~/hooks/use-bookmark";
-import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
 import { EmptyStateCard } from "~/components/shared/EmptyStateCard";
 import { useIsClient } from "~/hooks/use-is-client";
 import { getEventBookmark } from "~/server/functions/bookmarks";
@@ -146,19 +144,7 @@ function EventPage() {
 		year,
 		slug: schedule?.event?.id,
 	});
-	const { create: createBookmark } = useMutateBookmark({ year });
-	const { toggle: toggleWatchLater } = useWatchLater({ year });
-	const { markAttended, unmarkAttended } = useAttendance({ year });
-	const onCreateBookmark = async (bookmark: any) => {
-		await createBookmark(bookmark);
-	};
-
 	const currentBookmark = isClient ? bookmark : serverBookmark;
-	const isBookmarked = currentBookmark?.status === "favourited";
-	const isInWatchLater = currentBookmark?.watch_later === true;
-	const isAttended = currentBookmark?.attended === true;
-	const isAttendedInPerson = currentBookmark?.attended_in_person === true;
-	const currentBookmarkId = currentBookmark?.id;
 	const eventFinished =
 		schedule.event && schedule.conference && referenceTime
 			? isEventFinished(schedule.event, schedule.conference, referenceTime)
@@ -208,10 +194,21 @@ function EventPage() {
 		);
 	}
 
+	const actions = (
+		<EventActions
+			event={schedule.event}
+			year={year}
+			bookmark={currentBookmark}
+			favouriteStatus={favouriteStatus}
+			eventFinished={eventFinished}
+			canMarkAttendance={canMarkAttendance}
+		/>
+	);
+
 	return (
 		<PageShell maxWidth="none">
 			<PageHeader
-				heading={schedule.event.title}
+				heading={<EventTitle event={schedule.event} />}
 				year={year}
 				breadcrumbs={[
 					{ title: schedule.type?.name, href: `/type/${schedule.type?.id}` },
@@ -223,58 +220,11 @@ function EventPage() {
 					},
 				]}
 				subtitle={schedule.event.subtitle}
-				metadata={[
-					{
-						text: `${schedule.event.room}`,
-						href: `/rooms/${schedule.event.room}`,
-					},
-					{
-						text: `Day ${schedule.event.day}`,
-					},
-					{
-						text: `${schedule.event.startTime} - ${calculateEndTime(
-							schedule.event.startTime,
-							schedule.event.duration,
-						)}`,
-					},
-					{
-						text: `Speakers: ${schedule.event.persons?.join(", ")}`,
-					},
-				]}
+				metadata={getEventHeaderMetadata(schedule.event, year)}
 				additionalHeadingPaddingClass="h-0 md:h-6"
 			>
 				<div className="hidden md:flex items-center md:pl-6 md:pr-3 gap-2">
-					<FavouriteButton
-						year={year}
-						type="event"
-						slug={schedule?.event?.id}
-						status={favouriteStatus}
-						onCreateBookmark={onCreateBookmark}
-					/>
-					{eventFinished && (
-						<WatchLaterButton
-							bookmarkId={currentBookmarkId ?? ""}
-							isInWatchLater={isInWatchLater}
-							onToggle={toggleWatchLater}
-							variant="icon"
-							disabled={!isBookmarked || !currentBookmarkId}
-						/>
-					)}
-					{canMarkAttendance && (
-						<AttendanceButton
-							bookmarkId={currentBookmarkId ?? ""}
-							isAttended={isAttended}
-							isInPerson={isAttendedInPerson}
-							onMarkAttended={markAttended}
-							onUnmarkAttended={unmarkAttended}
-							disabled={!isBookmarked || !currentBookmarkId}
-						/>
-					)}
-					<ShareButton
-						title={schedule?.event?.title}
-						text={`Check out ${schedule?.event?.title} at ${conferenceConfig.name}`}
-						url={`${conferenceConfig.appUrl}/event/${schedule?.event?.id}?year=${year}`}
-					/>
+					{actions}
 				</div>
 			</PageHeader>
 			<div ref={headerSentinelRef} />
@@ -293,44 +243,10 @@ function EventPage() {
 					</div>
 					<div
 						className={`flex items-center transition-all duration-300 ease-out ${
-							showStickyTitle ? "gap-2 shrink-0" : "gap-2 flex-1"
+							showStickyTitle ? "gap-2 shrink-0" : "gap-2 flex-1 [&>*]:flex-1"
 						}`}
 					>
-						<FavouriteButton
-							year={year}
-							type="event"
-							slug={schedule?.event?.id}
-							status={favouriteStatus}
-							onCreateBookmark={onCreateBookmark}
-							className={showStickyTitle ? undefined : "flex-1 w-full"}
-						/>
-						{eventFinished && (
-							<WatchLaterButton
-								bookmarkId={currentBookmarkId ?? ""}
-								isInWatchLater={isInWatchLater}
-								onToggle={toggleWatchLater}
-								variant="icon"
-								disabled={!isBookmarked || !currentBookmarkId}
-								className={showStickyTitle ? undefined : "flex-1 w-full"}
-							/>
-						)}
-						{canMarkAttendance && (
-							<AttendanceButton
-								bookmarkId={currentBookmarkId ?? ""}
-								isAttended={isAttended}
-								isInPerson={isAttendedInPerson}
-								onMarkAttended={markAttended}
-								onUnmarkAttended={unmarkAttended}
-								disabled={!isBookmarked || !currentBookmarkId}
-								className={showStickyTitle ? undefined : "flex-1 w-full"}
-							/>
-						)}
-						<ShareButton
-							title={schedule?.event?.title}
-							text={`Check out ${schedule?.event?.title} at ${conferenceConfig.name}`}
-							url={`${conferenceConfig.appUrl}/event/${schedule?.event?.id}?year=${year}`}
-							className={showStickyTitle ? undefined : "flex-1 w-full"}
-						/>
+						{actions}
 					</div>
 				</div>
 			</div>

@@ -9,7 +9,7 @@ import { buildHomeLink } from "~/lib/link-builder";
 type HeaderSearch = Record<string, string | number | string[] | number[]>;
 
 type PageHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
-	heading: string;
+	heading: React.ReactNode;
 	subtitle?: string;
 	text?: string;
 	className?: string;
@@ -29,18 +29,10 @@ type PageHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
 	year?: number;
 };
 
-export function PageHeader({
-	heading,
-	subtitle,
-	text,
-	className,
-	children,
-	displayHeading = true,
-	additionalHeadingPaddingClass = "my-4",
-	breadcrumbs,
-	metadata,
+export function PageHeaderNavigation({
 	year = constants.DEFAULT_YEAR,
-}: PageHeaderProps) {
+	breadcrumbs,
+}: Pick<PageHeaderProps, "year" | "breadcrumbs">) {
 	return (
 		<>
 			{year && year !== constants.DEFAULT_YEAR && (
@@ -81,6 +73,25 @@ export function PageHeader({
 					))}
 				</ul>
 			)}
+		</>
+	);
+}
+
+export function PageHeader({
+	heading,
+	subtitle,
+	text,
+	className,
+	children,
+	displayHeading = true,
+	additionalHeadingPaddingClass = "my-4",
+	breadcrumbs,
+	metadata,
+	year = constants.DEFAULT_YEAR,
+}: PageHeaderProps) {
+	return (
+		<>
+			<PageHeaderNavigation year={year} breadcrumbs={breadcrumbs} />
 			<div className="flex flex-col gap-4 md:flex-row md:justify-between">
 				<div className={cn("space-y-4", className)}>
 					<h1

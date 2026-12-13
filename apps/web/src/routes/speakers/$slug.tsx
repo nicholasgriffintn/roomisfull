@@ -2,7 +2,8 @@ import { conferenceConfig } from "@roomisfull/conference";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { constants } from "~/constants";
-import { EventList } from "~/components/Event/EventList";
+import { SpeakerProfile } from "~/components/Speaker/SpeakerProfile";
+import { SpeakerSessions } from "~/components/Speaker/SpeakerSessions";
 import { getAllData } from "~/server/functions/schedule";
 import type { Conference, Event } from "~/types/conference";
 import { PageHeader } from "~/components/shared/PageHeader";
@@ -12,11 +13,7 @@ import { useMutateBookmark } from "~/hooks/use-mutate-bookmark";
 import { getBookmarks } from "~/server/functions/bookmarks";
 import { isEvent } from "~/lib/type-guards";
 import { generateCommonSEOTags } from "~/utils/seo-generator";
-import { CalendarLinks } from "~/components/shared/CalendarLinks";
-import { ScheduleText } from "~/components/shared/ScheduleText";
-import { ScheduleImage } from "~/components/shared/ScheduleImage";
 import { PageShell } from "~/components/shared/PageShell";
-import { resolveTodayDayId } from "~/lib/dateTime";
 import type { BookmarkAction } from "~/components/shared/types";
 
 export const Route = createFileRoute("/speakers/$slug")({
@@ -99,7 +96,6 @@ function SpeakerPage() {
 			}),
 		});
 	};
-	const resolvedDay = day ?? resolveTodayDayId(schedule.days);
 
 	if (!person) {
 		return (
@@ -114,53 +110,19 @@ function SpeakerPage() {
 	}
 
 	return (
-		<PageShell maxWidth="none">
-			<PageHeader
-				heading={person.name}
-				breadcrumbs={[{ title: "Speakers", href: "/speakers" }]}
+		<PageShell>
+			<SpeakerProfile person={person} year={year} />
+			<SpeakerSessions
+				events={personEvents}
 				year={year}
+				days={days}
+				day={day}
+				sortFavourites={sortFavourites}
+				onSortFavouritesChange={handleSortFavouritesChange}
+				user={user}
+				onCreateBookmark={onCreateBookmark}
+				serverBookmarks={serverBookmarks}
 			/>
-
-			<div className="flex flex-wrap items-center gap-4">
-				<ScheduleImage url={person.avatarUrl} size={96} />
-				{person.url && (
-					<a href={person.url} rel="noreferrer" className="underline">
-						Speaker profile
-					</a>
-				)}
-				<CalendarLinks url={person.calendarUrl} subscribe />
-			</div>
-
-			{person.biography && (
-				<div className="mt-8 prose prose-lg prose-indigo text-foreground">
-					<h2 className="text-xl font-semibold shrink-0">Biography</h2>
-					<div className="mt-2">
-						<ScheduleText
-							text={person.extended_biography || person.biography}
-							markdown={person.textFormat === "markdown"}
-						/>
-					</div>
-				</div>
-			)}
-
-			<div className="mt-8">
-				<EventList
-					events={personEvents}
-					year={year}
-					title={`Sessions by ${person.name}`}
-					defaultViewMode="list"
-					displayViewMode={false}
-					groupByDay={true}
-					days={days}
-					day={resolvedDay}
-					sortFavourites={sortFavourites}
-					onSortFavouritesChange={handleSortFavouritesChange}
-					user={user}
-					onCreateBookmark={onCreateBookmark}
-					displaySortByFavourites={true}
-					serverBookmarks={serverBookmarks}
-				/>
-			</div>
 		</PageShell>
 	);
 }

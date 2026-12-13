@@ -25,6 +25,14 @@ export function createStandardDate(date: Date | string | number) {
 	);
 }
 
+export function formatDay(date: string) {
+	return createStandardDate(date).toLocaleDateString("en-GB", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+	});
+}
+
 export function formatDate(date: Date | string | number) {
 	return createStandardDate(date).toLocaleDateString(undefined, {
 		month: "short",

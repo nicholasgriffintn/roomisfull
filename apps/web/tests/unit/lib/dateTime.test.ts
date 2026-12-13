@@ -7,7 +7,10 @@ vi.mock("~/constants", () => ({
 }));
 
 import type { ConferenceData, Event } from "~/types/conference";
-import { getEventMetadataJson } from "~/utils/event-metadata";
+import {
+	getEventHeaderMetadata,
+	getEventMetadataJson,
+} from "~/utils/event-metadata";
 import {
 	formatTime,
 	createStandardDate,
@@ -187,5 +190,27 @@ describe("dateTime helpers", () => {
 		expect(isConferenceMoreThanOneMonthAway(baseConference, reference)).toBe(
 			true,
 		);
+	});
+});
+
+describe("event header metadata", () => {
+	it("keeps the room on the event day and omits the default talk format", () => {
+		const event = buildEvent({ day: 2, format: "Talk", room: "UB5.230" });
+		const metadata = getEventHeaderMetadata(event, 2027);
+
+		expect(metadata).toContainEqual({
+			text: "UB5.230",
+			href: "/rooms/UB5.230",
+			search: { day: "2", year: 2027 },
+		});
+		expect(metadata).not.toContainEqual({ text: "Talk" });
+	});
+
+	it("keeps specific formats visible", () => {
+		const event = buildEvent({ format: "Workshop" });
+
+		expect(getEventHeaderMetadata(event, 2027)).toContainEqual({
+			text: "Workshop",
+		});
 	});
 });

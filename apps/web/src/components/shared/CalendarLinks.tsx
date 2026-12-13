@@ -1,4 +1,17 @@
 import { isWebUrl } from "@roomisfull/conference/utils/guards";
+import { Button } from "~/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "~/components/ui/tooltip";
+import { Icons } from "./Icons";
 
 export function CalendarLinks({
 	url,
@@ -11,16 +24,56 @@ export function CalendarLinks({
 		return null;
 	}
 
+	if (!subscribe) {
+		return (
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button asChild variant="outline">
+						<a href={url} rel="noreferrer" aria-label="Add to calendar">
+							<Icons.calendar aria-hidden />
+						</a>
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent>Add to calendar</TooltipContent>
+			</Tooltip>
+		);
+	}
+
+	const subscriptionUrl = url.replace(/^https?:/i, "webcal:");
+
 	return (
-		<span className="inline-flex flex-wrap gap-3 text-sm">
-			<a href={url} className="underline" rel="noreferrer">
-				Add to calendar
-			</a>
-			{subscribe && (
-				<a href={url.replace(/^https?:/i, "webcal:")} className="underline">
+		<>
+			<div className="no-js-only">
+				<a href={url} rel="noreferrer" className="underline">
+					Download calendar
+				</a>
+				<a href={subscriptionUrl} className="ml-3 underline">
 					Subscribe
 				</a>
-			)}
-		</span>
+			</div>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button variant="outline" className="js-only">
+						<Icons.calendar aria-hidden />
+						Calendar
+						<Icons.chevronDown aria-hidden />
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end" className="w-52">
+					<DropdownMenuItem asChild>
+						<a href={url} rel="noreferrer" className="min-h-10">
+							<Icons.download aria-hidden />
+							Download calendar (.ics)
+						</a>
+					</DropdownMenuItem>
+					<DropdownMenuItem asChild>
+						<a href={subscriptionUrl} className="min-h-10">
+							<Icons.calendar aria-hidden />
+							Subscribe
+						</a>
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
+		</>
 	);
 }
