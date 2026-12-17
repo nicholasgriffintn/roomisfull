@@ -33,6 +33,7 @@
 		"node": ">=22.0.0"
 	},
 	"dependencies": {
+		"@modelcontextprotocol/server": "2.5.0",
 		"@ngriffin_uk/auth-core": "^0.5.1",
 		"@ngriffin_uk/auth-crypto": "^1.1.1",
 		"@ngriffin_uk/auth-encoding": "^0.2.4",
@@ -81,7 +82,8 @@
 		"react-resizable-panels": "4.27.3",
 		"tailwind-merge": "3.7.3",
 		"tailwindcss-animate": "1.0.7",
-		"vite": "8.4.2"
+		"vite": "8.4.2",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",

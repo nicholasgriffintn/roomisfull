@@ -3,10 +3,11 @@ import { getDataUrl } from "@roomisfull/conference/paths";
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 
 import { constants } from "~/constants";
-import type { Conference } from "~/types/conference";
-import { isValidYear, isNumber } from "~/lib/type-guards";
-import { CacheKeys } from "~/server/lib/cache-keys";
+import { isNumber, isValidYear } from "~/lib/type-guards";
+import { CacheManager } from "~/server/cache";
 import { CONSTANTS } from "~/server/constants";
+import { CacheKeys } from "~/server/lib/cache-keys";
+import type { Conference } from "~/types/conference";
 
 const getCacheTTL = (year: number): number => {
 	return year === constants.DEFAULT_YEAR
@@ -14,10 +15,7 @@ const getCacheTTL = (year: number): number => {
 		: CONSTANTS.PAST_YEAR_TTL;
 };
 
-const getCache = createServerOnlyFn(async () => {
-	const { CacheManager } = await import("~/server/cache");
-	return CacheManager.getInstance();
-});
+const getCache = createServerOnlyFn(() => CacheManager.getInstance());
 
 const revalidationInProgress = new Set<number>();
 
@@ -140,11 +138,6 @@ export const getRooms = createServerFn({ method: "GET" })
 	.validator(scheduleRequest)
 	.handler(async ({ data }) => (await getFullData(data.year)).rooms);
 
-export const getAllData = createServerFn({
-	method: "GET",
-})
+export const getAllData = createServerFn({ method: "GET" })
 	.validator(scheduleRequest)
-	.handler(async (ctx: { data: { year: number } }) => {
-		const data = await getFullData(ctx.data.year);
-		return data;
-	});
+	.handler(async ({ data }) => getFullData(data.year));

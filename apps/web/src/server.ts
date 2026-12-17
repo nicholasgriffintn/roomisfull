@@ -6,6 +6,8 @@ import {
 import { deployment } from "@roomisfull/conference/deployment";
 
 import { handleDeploymentRequest } from "./server/lib/deployment-request";
+import { handleLlmsRequest } from "./server/llms";
+import { handleMcpRequest } from "./server/mcp";
 import { shouldNoIndex } from "./utils/canonical";
 
 const handleStart = createStartHandler(defaultStreamHandler);
@@ -20,6 +22,16 @@ export default {
 
 		if (redirect) {
 			return redirect;
+		}
+
+		const llmsResponse = handleLlmsRequest(request);
+		if (llmsResponse) {
+			return llmsResponse;
+		}
+
+		const mcpResponse = await handleMcpRequest(request);
+		if (mcpResponse) {
+			return mcpResponse;
 		}
 
 		if (request.method === "GET" || request.method === "HEAD") {
