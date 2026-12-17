@@ -5,16 +5,16 @@
 	"sideEffects": false,
 	"type": "module",
 	"scripts": {
-		"cf-typegen": "wrangler types",
+		"cf-typegen": "cf workers types --mode fosdem",
 		"dev": "vite dev --port 3000",
-		"dev:fosdem": "CLOUDFLARE_ENV=fosdem vite dev --port 3000",
+		"dev:fosdem": "vite dev --mode fosdem --port 3000",
 		"build:sw": "tsx ./scripts/generate-sw.ts",
 		"build": "NODE_ENV=production vite build && pnpm build:sw",
-		"build:fosdem": "CLOUDFLARE_ENV=fosdem pnpm build",
+		"build:fosdem": "NODE_ENV=production vite build --mode fosdem && pnpm build:sw",
 		"preview": "vite preview",
-		"preview:fosdem": "CLOUDFLARE_ENV=fosdem vite preview",
-		"start": "node .output/server/index.mjs",
-		"start:fosdem": "CLOUDFLARE_ENV=fosdem node .output/server/index.mjs",
+		"preview:fosdem": "vite preview --mode fosdem",
+		"start": "pnpm preview",
+		"start:fosdem": "pnpm preview:fosdem",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
@@ -26,8 +26,8 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:local": "wrangler d1 migrations apply DB --local --env fosdem --persist-to ../cloudflare/state",
 		"db:migrate:prod": "wrangler d1 migrations apply DB --remote --env fosdem",
-		"deploy": "wrangler deploy",
-		"deploy:fosdem": "wrangler deploy --env fosdem"
+		"deploy": "pnpm build && cf deploy --prebuilt",
+		"deploy:fosdem": "pnpm build:fosdem && cf deploy --prebuilt --mode fosdem"
 	},
 	"engines": {
 		"node": ">=22.0.0"
@@ -100,6 +100,7 @@
 		"@vitejs/plugin-react": "6.3.1",
 		"@vitest/coverage-v8": "^5.1.2",
 		"autoprefixer": "10.7.1",
+		"cf": "1.1.0",
 		"drizzle-kit": "0.31.11",
 		"glob": "15.0.3",
 		"globals": "17.15.0",

@@ -1,5 +1,9 @@
 {
-	"include": ["**/*.ts", "**/*.tsx"],
+	"include": [
+		"**/*.ts",
+		"**/*.tsx",
+		".cloudflare/types"
+	],
 	"exclude": ["src/directory", "node_modules", "dist"],
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,

@@ -11,7 +11,10 @@ const workerSource = join(
 	"../src/service-worker/worker.js",
 );
 
-export async function generateServiceWorker(outputDir: string): Promise<void> {
+export async function generateServiceWorker(
+	outputDir: string,
+	assetsOutputDir?: string,
+): Promise<void> {
 	const clientDir = join(outputDir, "client");
 	const marker: unknown = JSON.parse(
 		await readFile(join(clientDir, "conference-build.json"), "utf8"),
@@ -26,7 +29,12 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 	}
 	const { conference } = getDeployment(marker.id);
 	if (!conference) {
-		await rm(join(clientDir, "sw.js"), { force: true });
+		await Promise.all([
+			rm(join(clientDir, "sw.js"), { force: true }),
+			assetsOutputDir
+				? rm(join(assetsOutputDir, "sw.js"), { force: true })
+				: Promise.resolve(),
+		]);
 		return;
 	}
 	const [source, paths, scheduleUrl] = await Promise.all([
@@ -75,8 +83,11 @@ export async function generateServiceWorker(outputDir: string): Promise<void> {
 		schedulePath: new URL(scheduleUrl, conference.appUrl).pathname,
 		urls,
 	};
-	await writeFile(
-		join(clientDir, "sw.js"),
-		`self.__SERVICE_WORKER_CONFIG__ = ${JSON.stringify(config, null, 2)};\n\n${source}`,
-	);
+	const worker = `self.__SERVICE_WORKER_CONFIG__ = ${JSON.stringify(config, null, 2)};\n\n${source}`;
+	await Promise.all([
+		writeFile(join(clientDir, "sw.js"), worker),
+		assetsOutputDir
+			? writeFile(join(assetsOutputDir, "sw.js"), worker)
+			: Promise.resolve(),
+	]);
 }

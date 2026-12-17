@@ -7,38 +7,40 @@ import { defineConfig } from "vite";
 import { conferenceAssets } from "./build/assets.ts";
 import { getBuildDeployment } from "./build/deployment.ts";
 
-const deployment = getBuildDeployment();
+export default defineConfig(({ command, mode, isPreview }) => {
+	const deployment = getBuildDeployment(mode);
 
-export default defineConfig(({ command, mode, isPreview }) => ({
-	define: {
-		__CONFERENCE_ID__: JSON.stringify(deployment.conference?.id ?? null),
-	},
-	build: {
-		sourcemap: mode === "production",
-	},
-	resolve: {
-		tsconfigPaths: true,
-	},
-	plugins: [
-		command === "serve" && mode === "development" && !isPreview && devtools(),
-		conferenceAssets(deployment),
-		cloudflare({
-			viteEnvironment: { name: "ssr" },
-			persistState: { path: "../cloudflare/state" },
-			inspectorPort: process.env.NODE_ENV === "test" ? false : undefined,
-		}),
-		tailwindcss(),
-		tanstackStart(
-			deployment.conference
-				? {}
-				: {
-						router: {
-							entry: "directory/router.tsx",
-							routesDirectory: "directory/routes",
-							generatedRouteTree: "directory/routeTree.gen.ts",
+	return {
+		define: {
+			__CONFERENCE_ID__: JSON.stringify(deployment.conference?.id ?? null),
+		},
+		build: {
+			sourcemap: mode === "production",
+		},
+		resolve: {
+			tsconfigPaths: true,
+		},
+		plugins: [
+			command === "serve" && mode === "development" && !isPreview && devtools(),
+			conferenceAssets(deployment),
+			cloudflare({
+				viteEnvironment: { name: "ssr" },
+				persistState: { path: "../cloudflare/state" },
+				inspectorPort: process.env.NODE_ENV === "test" ? false : undefined,
+			}),
+			tailwindcss(),
+			tanstackStart(
+				deployment.conference
+					? {}
+					: {
+							router: {
+								entry: "directory/router.tsx",
+								routesDirectory: "directory/routes",
+								generatedRouteTree: "directory/routeTree.gen.ts",
+							},
 						},
-					},
-		),
-		viteReact(),
-	],
-}));
+			),
+			viteReact(),
+		],
+	};
+});
