@@ -31,3 +31,11 @@ export function getCalendarUrl(
 ): string {
 	return `${config.dataUrl}/${getCalendarKey(config, year, section)}`;
 }
+
+export function getEventPageUrl(
+	config: ConferenceConfig,
+	eventId: string,
+	year: number | string,
+): string {
+	return `${config.appUrl}/event/${encodeURIComponent(eventId)}?year=${year}`;
+}

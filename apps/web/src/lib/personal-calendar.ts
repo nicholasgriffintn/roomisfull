@@ -1,4 +1,5 @@
 import { conferenceConfig } from "@roomisfull/conference";
+import { getEventPageUrl } from "@roomisfull/conference/paths";
 import { parseEventDuration } from "@roomisfull/conference/utils/date";
 import { getEventDateTime } from "~/lib/dateTime";
 import type { Conference, Event } from "~/types/conference";
@@ -56,7 +57,11 @@ export function buildPersonalCalendar(
 			continue;
 		}
 		const end = new Date(start.getTime() + parseEventDuration(event.duration));
-		const url = `${conferenceConfig.appUrl}/event/${event.id}?year=${scheduleData.conference.start.slice(0, 4)}`;
+		const url = getEventPageUrl(
+			conferenceConfig,
+			event.id,
+			scheduleData.conference.start.slice(0, 4),
+		);
 		lines.push(
 			"BEGIN:VEVENT",
 			`UID:${event.id}@roomisfull`,

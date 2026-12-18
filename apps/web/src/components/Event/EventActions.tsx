@@ -1,4 +1,5 @@
 import { conferenceConfig } from "@roomisfull/conference";
+import { getEventPageUrl } from "@roomisfull/conference/paths";
 import type { Event } from "~/types/conference";
 import type { Bookmark } from "~/server/db/schema";
 import { CalendarLinks } from "~/components/shared/CalendarLinks";
@@ -77,7 +78,7 @@ export function EventActions({
 			<ShareButton
 				title={event.title}
 				text={`Check out ${event.title} at ${conferenceConfig.name}`}
-				url={`${conferenceConfig.appUrl}/event/${event.id}?year=${year}`}
+				url={getEventPageUrl(conferenceConfig, event.id, year)}
 			/>
 		</>
 	);

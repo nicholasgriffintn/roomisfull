@@ -1,4 +1,5 @@
 import { conferenceConfig } from "@roomisfull/conference";
+import { getEventPageUrl } from "@roomisfull/conference/paths";
 import {
 	calculateEndTime,
 	getEventDateTime,
@@ -29,7 +30,7 @@ export function getEventMetadataJson(
 			name: conferenceConfig.name,
 			url: conferenceConfig.website,
 		},
-		url: `${conferenceConfig.appUrl}/event/${encodeURIComponent(event.id)}?year=${year}`,
+		url: getEventPageUrl(conferenceConfig, event.id, year),
 		attendee: event.persons?.map((name) => ({ "@type": "Person", name })),
 	});
 }

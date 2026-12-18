@@ -1,11 +1,14 @@
 import { brand } from "@roomisfull/conference/brand";
-import { getCalendarKey, getCalendarUrl } from "@roomisfull/conference/paths";
+import {
+	getCalendarKey,
+	getCalendarUrl,
+	getEventPageUrl,
+} from "@roomisfull/conference/paths";
 import type { ConferenceConfig } from "@roomisfull/conference/types";
 import {
 	dateTimeInZone,
 	parseEventDuration,
 } from "@roomisfull/conference/utils/date";
-import { isWebUrl } from "@roomisfull/conference/utils/guards";
 import type { BuildDataResult, Person, ProcessedEvent } from "../types";
 import { type CalendarEvent, formatCalendar } from "../utils/calendar";
 import { computeWeakEtag } from "../utils/hash";
@@ -55,6 +58,7 @@ function toCalendarEvent(
 	event: ProcessedEvent,
 	eventId: string,
 	uidDomain: string,
+	url: string,
 ): CalendarEvent | null {
 	const start = eventStart(data, event);
 
@@ -73,7 +77,6 @@ function toCalendarEvent(
 	const location = [roomName, data.conference.venue, data.conference.city]
 		.filter(Boolean)
 		.join(", ");
-	const url = isWebUrl(event.url) ? event.url : undefined;
 	const description = [
 		event.subtitle,
 		event.track,
@@ -152,7 +155,13 @@ export async function buildCalendarFiles(
 		}
 
 		const eventId = event.id ?? key;
-		const calendar = toCalendarEvent(data, event, eventId, uidDomain);
+		const calendar = toCalendarEvent(
+			data,
+			event,
+			eventId,
+			uidDomain,
+			getEventPageUrl(config, eventId, year),
+		);
 
 		if (!calendar) {
 			delete event.calendarUrl;

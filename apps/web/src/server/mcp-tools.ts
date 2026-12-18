@@ -3,7 +3,7 @@ import {
 	McpServer,
 } from "@modelcontextprotocol/server";
 import { deployment } from "@roomisfull/conference/deployment";
-import { getDataUrl } from "@roomisfull/conference/paths";
+import { getDataUrl, getEventPageUrl } from "@roomisfull/conference/paths";
 import Fuse from "fuse.js";
 import * as z from "zod/v4";
 
@@ -87,7 +87,7 @@ function createMcpServer(): McpServer {
 					day: match.item.day,
 					startTime: match.item.startTime,
 					duration: match.item.duration,
-					url: match.item.url,
+					url: getEventPageUrl(activeConference, match.item.id, resolvedYear),
 				})),
 			});
 		},
@@ -120,7 +120,8 @@ function createMcpServer(): McpServer {
 				day: event.day,
 				startTime: event.startTime,
 				duration: event.duration,
-				url: event.url,
+				url: getEventPageUrl(activeConference, event.id, resolvedYear),
+				officialUrl: event.url,
 				links: event.links,
 				attachments: event.attachments,
 				streams: event.streams,
