@@ -148,12 +148,7 @@ export function NextUpCard({
 		<Card>
 			<CardHeader>
 				<CardTitle className="flex items-center gap-2">
-					<Icons.clock className="h-5 w-5" aria-hidden />
 					Your schedule
-					{demo && <Badge variant="outline">Demo</Badge>}
-					{todayCount > 0 && (
-						<Badge variant="secondary">{todayCount} today</Badge>
-					)}
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="space-y-4">
