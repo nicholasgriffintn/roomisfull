@@ -100,13 +100,6 @@ function TrackListItem({
 					})}
 					className="no-underline hover:underline"
 				>
-					{track.color && (
-						<span
-							aria-hidden="true"
-							className="mr-2 inline-block size-2.5 rounded-full"
-							style={{ backgroundColor: track.color }}
-						/>
-					)}
 					{track.name}
 				</Link>
 			}
