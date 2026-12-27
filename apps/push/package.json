@@ -27,7 +27,7 @@
 	},
 	"dependencies": {
 		"@roomisfull/conference": "workspace:*",
-		"@sentry/cloudflare": "11.27.0",
+		"@sentry/cloudflare": "11.28.0",
 		"webpush-webcrypto": "1.0.5"
 	}
 }
