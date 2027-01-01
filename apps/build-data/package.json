@@ -24,7 +24,7 @@
 	},
 	"dependencies": {
 		"@roomisfull/conference": "workspace:*",
-		"@sentry/cloudflare": "11.28.0",
+		"@sentry/cloudflare": "11.29.0",
 		"xml-js": "1.6.11"
 	}
 }
